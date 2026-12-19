@@ -341,6 +341,23 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     }) { Text("Record delivered") }
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            try {
+                                                val key = store.apiKey().orEmpty()
+                                                OdooApiFactory.create(baseUrl, key).recordDeliveryOutcome(mapOf(
+                                                    "picking_id" to (record["id"] as Number).toLong().toInt(),
+                                                    "company_id" to activeCompanyId,
+                                                    "outcome" to "failed_no_answer",
+                                                    "reason" to "Recipient did not answer."
+                                                ))
+                                                status = "Unsuccessful attempt recorded."
+                                                detail = null
+                                            } catch (error: Exception) {
+                                                status = error.message ?: "Could not record delivery attempt."
+                                            }
+                                        }
+                                    }) { Text("No answer") }
                                 }
                                 if (record["risk_status"]?.toString() == "amber") {
                                     TextButton(onClick = {

@@ -30,6 +30,7 @@ class ForwarderRiskAssessment(models.Model):
     confidence = fields.Float(digits=(3, 2), readonly=True)
     reason_codes = fields.Json(readonly=True)
     carrier_safe_lines = fields.Json(readonly=True)
+    carrier_overflow = fields.Json(readonly=True)
     digital_postcode = fields.Char(readonly=True)
     provider_reference = fields.Char(readonly=True, index=True)
     assessed_at = fields.Datetime(readonly=True)
@@ -99,6 +100,13 @@ class ForwarderRiskAssessment(models.Model):
         ], order="service_code desc", limit=1)
         if not policy:
             raise ValidationError(_("Carrier policy disappeared before the verdict was applied."))
+        overflow = verdict.get("carrier_overflow") or []
+        if not isinstance(overflow, list) or any(not isinstance(line, str) for line in overflow):
+            raise ValidationError(_("Carrier overflow must be a list of strings."))
+        if verdict.get("requires_human_review") and status == "green":
+            status = "amber"
+        if overflow and status == "green":
+            status = "amber"
         if any(len(line) > policy.max_line_length for line in lines):
             raise ValidationError(_("Risk provider returned a carrier line longer than the configured limit."))
         if policy.encoding == "ascii" and any(not line.isascii() for line in lines):
@@ -108,6 +116,7 @@ class ForwarderRiskAssessment(models.Model):
             "confidence": confidence,
             "reason_codes": reason_codes,
             "carrier_safe_lines": lines,
+            "carrier_overflow": overflow,
             "digital_postcode": verdict.get("digital_postcode"),
             "provider_reference": verdict.get("provider_reference"),
             "assessed_at": fields.Datetime.now(),

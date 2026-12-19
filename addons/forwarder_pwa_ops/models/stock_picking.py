@@ -18,6 +18,8 @@ RISK_STATES = [
 class StockPicking(models.Model):
     _inherit = "stock.picking"
 
+    forwarder_carrier_code = fields.Char(copy=False, index=True, tracking=True)
+    forwarder_service_code = fields.Char(copy=False, index=True, tracking=True)
     forwarder_risk_status = fields.Selection(
         RISK_STATES, default="unscored", copy=False, index=True, tracking=True,
         string="Address risk",

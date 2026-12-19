@@ -19,3 +19,8 @@ class ResCompany(models.Model):
         help="Enable only after risk provider, carrier policies and exception procedures are validated.",
     )
     forwarder_risk_policy_version = fields.Char(default="v1")
+    forwarder_risk_service_url = fields.Char(string="Risk Firewall HTTPS URL")
+    forwarder_risk_service_secret = fields.Char(
+        string="Risk Firewall HMAC Secret", groups="base.group_system",
+        help="Tenant-specific secret shared with the risk service. Store and rotate securely.",
+    )

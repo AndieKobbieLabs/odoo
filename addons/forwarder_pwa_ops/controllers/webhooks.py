@@ -38,8 +38,8 @@ class ForwarderWebhookController(http.Controller):
         if not isinstance(payload, dict) or not required.issubset(payload):
             return request.make_json_response({"accepted": False}, status=401)
         if (not isinstance(payload.get("event_id"), str) or not payload["event_id"] or len(payload["event_id"]) > 128
-                or not isinstance(payload.get("company_id"), int) or isinstance(payload.get("company_id"), bool)
-                or not isinstance(payload.get("assessment_id"), int) or isinstance(payload.get("assessment_id"), bool)
+                or not isinstance(payload.get("company_id"), int) or isinstance(payload.get("company_id"), bool) or payload["company_id"] <= 0
+                or not isinstance(payload.get("assessment_id"), int) or isinstance(payload.get("assessment_id"), bool) or payload["assessment_id"] <= 0
                 or not isinstance(payload.get("status"), str)
                 or not isinstance(payload.get("policy_version"), str)):
             return request.make_json_response({"accepted": False}, status=400)

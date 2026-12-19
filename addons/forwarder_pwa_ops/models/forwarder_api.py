@@ -139,7 +139,9 @@ class ForwarderMobileApi(models.Model):
         picking = self._get_authorised_picking(picking_id, company_id)
         if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
             raise AccessError(_("Warehouse permission is required for risk triage."))
-        return picking.action_forwarder_request_risk_assessment(idempotency_key or str(uuid.uuid4()))
+        key = idempotency_key or str(uuid.uuid4())
+        picking.action_forwarder_request_risk_assessment(key)
+        return {"queued": True, "idempotency_key": key}
 
     @api.model
     def preview_carrier_address(self, picking_id, carrier_code, service_code="*", company_id=None):

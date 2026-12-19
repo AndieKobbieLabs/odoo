@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_forwarder_warehouse" model="res.groups">
+        <field name="name">Forwarder Warehouse Operator</field>
+        <field name="implied_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+    </record>
+    <record id="group_forwarder_rider" model="res.groups">
+        <field name="name">Forwarder Rider</field>
+        <field name="implied_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+    </record>
+    <record id="group_forwarder_risk_manager" model="res.groups">
+        <field name="name">Forwarder Risk Manager</field>
+        <field name="implied_ids" eval="[(4, ref('stock.group_stock_manager'))]"/>
+    </record>
+</odoo>

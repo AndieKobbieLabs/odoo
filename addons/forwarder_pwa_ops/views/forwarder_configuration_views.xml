@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_forwarder_carrier_policy_list" model="ir.ui.view">
+        <field name="name">forwarder.carrier.policy.list</field>
+        <field name="model">forwarder.carrier.policy</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="carrier_code"/>
+                <field name="service_code"/>
+                <field name="max_line_length"/>
+                <field name="encoding"/>
+                <field name="po_box_allowed"/>
+                <field name="phone_required"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_forwarder_carrier_policy_form" model="ir.ui.view">
+        <field name="name">forwarder.carrier.policy.form</field>
+        <field name="model">forwarder.carrier.policy</field>
+        <field name="arch" type="xml">
+            <form string="Carrier Address Policy">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="company_id"/>
+                        <field name="carrier_code"/>
+                        <field name="service_code"/>
+                    </group>
+                    <group string="Address constraints">
+                        <field name="max_line_length"/>
+                        <field name="encoding"/>
+                        <field name="po_box_allowed"/>
+                        <field name="phone_required"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_forwarder_carrier_policies" model="ir.actions.act_window">
+        <field name="name">Carrier Policies</field>
+        <field name="res_model">forwarder.carrier.policy</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_forwarder_risk_assessment_list" model="ir.ui.view">
+        <field name="name">forwarder.risk.assessment.list</field>
+        <field name="model">forwarder.risk.assessment</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="picking_id"/>
+                <field name="status"/>
+                <field name="policy_version"/>
+                <field name="assessed_at"/>
+                <field name="stale"/>
+                <field name="attempt_count"/>
+                <field name="next_attempt_at"/>
+                <field name="provider_error"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_forwarder_risk_assessments" model="ir.actions.act_window">
+        <field name="name">Risk Assessments</field>
+        <field name="res_model">forwarder.risk.assessment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_forwarder_root" name="Forwarder" sequence="65"
+              groups="forwarder_pwa_ops.group_forwarder_risk_manager"/>
+    <menuitem id="menu_forwarder_carrier_policies" name="Carrier Policies"
+              parent="menu_forwarder_root" action="action_forwarder_carrier_policies" sequence="10"
+              groups="forwarder_pwa_ops.group_forwarder_risk_manager"/>
+    <menuitem id="menu_forwarder_risk_assessments" name="Risk Assessments"
+              parent="menu_forwarder_root" action="action_forwarder_risk_assessments" sequence="20"
+              groups="forwarder_pwa_ops.group_forwarder_risk_manager"/>
+</odoo>

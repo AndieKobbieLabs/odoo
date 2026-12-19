@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+access_forwarder_risk_assessment_manager,Forwarder risk assessments,forwarder.risk.assessment,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
+access_forwarder_carrier_policy_manager,Forwarder carrier policies,forwarder.carrier.policy,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
+access_forwarder_recipient_verification_manager,Forwarder recipient verifications,forwarder.recipient.verification,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
+access_forwarder_mobile_api_warehouse,Forwarder mobile API warehouse,forwarder.mobile.api,forwarder_pwa_ops.group_forwarder_warehouse,r,
+access_forwarder_mobile_api_rider,Forwarder mobile API rider,forwarder.mobile.api,forwarder_pwa_ops.group_forwarder_rider,r,
+access_forwarder_pod_evidence_manager,Forwarder POD evidence,forwarder.pod.evidence,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
+access_forwarder_delivery_outcome_manager,Forwarder delivery outcomes,forwarder.delivery.outcome,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"

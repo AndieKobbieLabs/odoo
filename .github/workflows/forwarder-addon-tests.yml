@@ -1,0 +1,53 @@
+# CI workflow for this implementation branch
+name: Forwarder addon tests
+
+on:
+  pull_request:
+    paths:
+      - "addons/forwarder_pwa_ops/**"
+      - ".github/workflows/forwarder-addon-tests.yml"
+  push:
+    branches: ["docs/native-forwarder-architecture"]
+    paths:
+      - "addons/forwarder_pwa_ops/**"
+
+jobs:
+  addon-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U odoo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native Odoo build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libldap2-dev libsasl2-dev libpq-dev libxml2-dev libxslt1-dev libssl-dev libffi-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Odoo dependencies
+        run: |
+          python -m pip install --upgrade pip wheel
+          pip install -r requirements.txt
+      - name: Compile addon Python
+        run: python -m compileall -q addons/forwarder_pwa_ops
+      - name: Install addon and run focused tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: odoo
+          PGPASSWORD: odoo
+        run: |
+          python odoo-bin -d forwarder_ci -i forwarder_pwa_ops --test-enable --test-tags /forwarder_pwa_ops --stop-after-init --without-demo=all

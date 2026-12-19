@@ -122,6 +122,7 @@ class StockPicking(models.Model):
         result = super().action_assign()
         for picking in self.filtered(
             lambda p: p.picking_type_code == "outgoing"
+            and p.company_id.forwarder_risk_gate_enabled
             and p.state not in ("done", "cancel")
             and (
                 p.forwarder_risk_status == "unscored"
@@ -155,6 +156,7 @@ class StockPicking(models.Model):
     def _forwarder_check_dispatch_gate(self):
         blocked = self.filtered(
             lambda p: p.picking_type_code == "outgoing"
+            and p.company_id.forwarder_risk_gate_enabled
             and (
                 p.forwarder_risk_status != "green"
                 or p.forwarder_risk_address_fingerprint != p._forwarder_current_address_fingerprint()

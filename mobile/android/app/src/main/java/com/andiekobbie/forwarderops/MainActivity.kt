@@ -146,12 +146,12 @@ class MainActivity : ComponentActivity() {
                     Dialog(onDismissRequest = { cameraPickingId = null }) {
                         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                             PodCameraScreen(
-                                onCaptured = { file ->
+                                onCaptured = { file, latitude, longitude ->
                                     scope.launch {
                                         try {
                                             val key = store.apiKey().orEmpty()
                                             PodUploadRepository(OdooApiFactory.create(baseUrl, key))
-                                                .uploadPhoto(pickingId, file)
+                                                .uploadPhoto(pickingId, file, latitude, longitude)
                                             status = "POD photo uploaded and attached to the transfer."
                                         } catch (error: Exception) {
                                             status = error.message ?: "POD upload failed."

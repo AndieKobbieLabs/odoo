@@ -14,6 +14,11 @@
                     <field name="forwarder_risk_override_reason" readonly="1"/>
                     <field name="forwarder_risk_override_by" readonly="1"/>
                     <field name="forwarder_risk_override_at" readonly="1"/>
+                    <field name="forwarder_risk_address_fingerprint" readonly="1"/>
+                    <button name="action_forwarder_authorise_dispatch_override"
+                            type="object" string="Approve Dispatch Override"
+                            groups="forwarder_pwa_ops.group_forwarder_risk_manager"
+                            invisible="picking_type_code != 'outgoing' or state in ('done', 'cancel')"/>
                     <button name="action_forwarder_request_risk_assessment"
                             type="object" string="Queue Address Assessment"
                             class="oe_highlight"

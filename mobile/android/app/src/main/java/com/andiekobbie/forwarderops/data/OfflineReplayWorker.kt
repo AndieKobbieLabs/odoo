@@ -3,6 +3,7 @@ package com.andiekobbie.forwarderops.data
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import retrofit2.HttpException
 import com.google.gson.JsonParser
 
 class OfflineReplayWorker(appContext: Context, params: WorkerParameters) :
@@ -29,6 +30,8 @@ class OfflineReplayWorker(appContext: Context, params: WorkerParameters) :
                 }
             }
             Result.success()
+        } catch (error: HttpException) {
+            if (error.code() in listOf(400, 401, 403, 404, 409, 422)) Result.failure() else Result.retry()
         } catch (_: Exception) {
             Result.retry()
         }

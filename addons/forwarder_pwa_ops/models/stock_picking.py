@@ -2,7 +2,7 @@ import hashlib
 import json
 import uuid
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 
@@ -38,6 +38,16 @@ class StockPicking(models.Model):
     forwarder_risk_override_at = fields.Datetime(copy=False, readonly=True, tracking=True)
     forwarder_risk_override_address_fingerprint = fields.Char(copy=False, readonly=True)
     forwarder_risk_override_policy_version = fields.Char(copy=False, readonly=True)
+
+    @api.constrains("forwarder_rider_id", "company_id")
+    def _check_forwarder_rider_assignment(self):
+        for picking in self:
+            rider = picking.forwarder_rider_id
+            if rider and (
+                not rider.has_group("forwarder_pwa_ops.group_forwarder_rider")
+                or picking.company_id not in rider.company_ids
+            ):
+                raise ValidationError(_("Assigned rider must have the Rider role and access to this company."))
 
     _RISK_PROTECTED_FIELDS = {
         "forwarder_risk_status", "forwarder_risk_reason_codes",

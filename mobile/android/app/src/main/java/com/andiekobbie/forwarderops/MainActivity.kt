@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
                                                 try {
                                                     val key = store.apiKey().orEmpty()
                                                     detail = OdooApiFactory.create(baseUrl, key)
-                                                        .getPickingDetail(mapOf("picking_id" to (item["id"] as Number).toLong().toInt(), "company_id" to activeCompanyId))
+                                                        .getPickingDetail(mapOf("picking_id" to (item["id"] as Number).toLong().toInt(), "company_id" to activeCompanyId, "mode" to mode))
                                                 } catch (error: Exception) {
                                                     status = error.message ?: "Could not load transfer."
                                                 }
@@ -165,7 +165,8 @@ class MainActivity : ComponentActivity() {
                                             if (resolved["matched"] == true) {
                                                 detail = api.getPickingDetail(mapOf(
                                                     "picking_id" to (resolved["picking_id"] as Number).toInt(),
-                                                    "company_id" to activeCompanyId
+                                                    "company_id" to activeCompanyId,
+                                                    "mode" to mode
                                                 ))
                                             } else {
                                                 status = "No active outgoing transfer matches this code. Current scanner resolves transfer references only."

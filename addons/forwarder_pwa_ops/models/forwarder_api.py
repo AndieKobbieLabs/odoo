@@ -246,6 +246,8 @@ class ForwarderMobileApi(models.Model):
             raise AccessError(_("Rider permission is required to record a delivery outcome."))
         if picking.user_id != user:
             raise AccessError(_("This transfer is not assigned to your rider account."))
+        if picking.state in ("done", "cancel"):
+            raise UserError(_("A completed or cancelled transfer cannot receive another delivery outcome."))
         allowed = {"delivered", "failed_no_answer", "failed_bad_door", "failed_access", "refused", "other"}
         if outcome not in allowed:
             raise UserError(_("Unsupported delivery outcome."))

@@ -13,4 +13,9 @@ class ResCompany(models.Model):
     forwarder_brand_primary = fields.Char(string="Primary Brand", default="#714B67")
     forwarder_brand_secondary = fields.Char(string="Secondary Brand", default="#017E84")
     forwarder_whatsapp_enabled = fields.Boolean(default=False)
+    forwarder_risk_gate_enabled = fields.Boolean(
+        string="Enforce Pre-Dispatch Risk Gate",
+        default=False,
+        help="Enable only after risk provider, carrier policies and exception procedures are validated.",
+    )
     forwarder_risk_policy_version = fields.Char(default="v1")

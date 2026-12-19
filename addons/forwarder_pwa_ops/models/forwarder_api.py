@@ -51,7 +51,7 @@ class ForwarderMobileApi(models.Model):
             ("state", "not in", ["done", "cancel"]),
         ]
         if mode == "rider":
-            domain.append(("user_id", "=", user.id))
+            domain.append(("forwarder_rider_id", "=", user.id))
         records = self.env["stock.picking"].search(domain, limit=limit, offset=offset, order="scheduled_date, id")
         return [{
             "id": p.id, "name": p.name, "state": p.state,
@@ -93,7 +93,7 @@ class ForwarderMobileApi(models.Model):
     def get_picking_detail(self, picking_id, company_id=None):
         picking = self._get_authorised_picking(picking_id, company_id)
         user = self.env.user
-        if user.has_group("forwarder_pwa_ops.group_forwarder_rider") and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse") and picking.user_id != user:
+        if user.has_group("forwarder_pwa_ops.group_forwarder_rider") and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse") and picking.forwarder_rider_id != user:
             raise AccessError(_("This transfer is not assigned to your rider account."))
         return {
             "id": picking.id, "name": picking.name, "state": picking.state,
@@ -217,7 +217,7 @@ class ForwarderMobileApi(models.Model):
         user = self.env.user
         if not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
             raise AccessError(_("Rider permission is required to submit delivery evidence."))
-        if picking.user_id != user:
+        if picking.forwarder_rider_id != user:
             raise AccessError(_("This transfer is not assigned to your rider account."))
         if picking.state in ("done", "cancel"):
             raise UserError(_("Evidence cannot be added to a completed or cancelled transfer."))

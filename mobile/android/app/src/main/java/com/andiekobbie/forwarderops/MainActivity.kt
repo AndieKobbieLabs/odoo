@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.andiekobbie.forwarderops.data.OdooApiFactory
 import com.andiekobbie.forwarderops.data.OfflineOutbox
+import com.andiekobbie.forwarderops.data.OfflineSyncScheduler
 import com.andiekobbie.forwarderops.data.PodUploadRepository
 import com.andiekobbie.forwarderops.ui.PodCameraScreen
 import com.andiekobbie.forwarderops.ui.BarcodeScannerScreen
@@ -97,6 +98,7 @@ class MainActivity : ComponentActivity() {
                                             brandSecondary = branding?.get("secondary")?.toString()
                                             appName = branding?.get("app_name")?.toString() ?: "Forwarder Operations"
                                             connected = true
+                                            OfflineSyncScheduler.schedule(this@MainActivity)
                                             apiKey = ""
                                             loadPickings()
                                         } catch (error: Exception) {

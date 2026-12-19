@@ -26,12 +26,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = SecureWorkspaceStore(this)
         setContent {
-            ForwarderTheme {
+            ForwarderTheme(brandPrimaryHex = brandPrimary, brandSecondaryHex = brandSecondary) {
                 var baseUrl by remember { mutableStateOf(store.baseUrl() ?: BuildConfig.ODOO_BASE_URL) }
                 var apiKey by remember { mutableStateOf("") }
                 var connected by remember { mutableStateOf(false) }
                 var mode by remember { mutableStateOf("warehouse") }
                 var status by remember { mutableStateOf("Connect to your Odoo workspace.") }
+                var brandPrimary by remember { mutableStateOf<String?>(null) }
+                var brandSecondary by remember { mutableStateOf<String?>(null) }
+                var appName by remember { mutableStateOf("Forwarder Operations") }
                 var detail by remember { mutableStateOf<Map<String, Any?>?>(null) }
                 val pickings = remember { mutableStateListOf<Map<String, Any?>>() }
                 val scope = rememberCoroutineScope()
@@ -52,7 +55,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(topBar = { TopAppBar(title = { Text("Forwarder Operations") }) }) { padding ->
+                Scaffold(topBar = { TopAppBar(title = { Text(appName) }) }) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
                         if (!connected) {
                             OutlinedTextField(
@@ -75,7 +78,11 @@ class MainActivity : ComponentActivity() {
                                         try {
                                             val key = apiKey.ifBlank { store.apiKey().orEmpty() }
                                             store.save(baseUrl, key)
-                                            OdooApiFactory.create(baseUrl, key).getContext(emptyMap())
+                                            val context = OdooApiFactory.create(baseUrl, key).getContext(emptyMap())
+                                            val branding = context["branding"] as? Map<*, *>
+                                            brandPrimary = branding?.get("primary")?.toString()
+                                            brandSecondary = branding?.get("secondary")?.toString()
+                                            appName = branding?.get("app_name")?.toString() ?: "Forwarder Operations"
                                             connected = true
                                             apiKey = ""
                                             loadPickings()

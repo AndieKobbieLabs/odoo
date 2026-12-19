@@ -10,6 +10,7 @@ class ForwarderWhatsAppOutbox(models.Model):
     picking_id = fields.Many2one("stock.picking", required=True, ondelete="cascade", index=True)
     verification_id = fields.Many2one("forwarder.recipient.verification", required=True, ondelete="cascade", index=True)
     recipient_phone = fields.Char(required=True, groups="base.group_system,forwarder_pwa_ops.group_forwarder_risk_manager")
+    challenge_ref = fields.Char(required=True, copy=False, groups="base.group_system,forwarder_pwa_ops.group_forwarder_risk_manager")
     template_name = fields.Char(required=True)
     state = fields.Selection([
         ("queued", "Queued"), ("sending", "Sending"), ("sent", "Sent"),

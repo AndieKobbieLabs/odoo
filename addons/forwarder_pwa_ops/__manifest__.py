@@ -10,6 +10,7 @@
         "security/ir.access.csv",
         "views/stock_picking_views.xml",
         "views/forwarder_configuration_views.xml",
+        "views/res_company_views.xml",
         "wizard/risk_override_views.xml",
     ],
     "installable": True,

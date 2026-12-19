@@ -38,6 +38,8 @@ fun PodCameraScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val mainExecutor = remember { ContextCompat.getMainExecutor(context) }
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+    val previewView = remember { PreviewView(context) }
+    var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var permitted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED)
@@ -67,26 +69,38 @@ fun PodCameraScreen(
     }
 
 
-    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-        AndroidView(
-            factory = { PreviewView(it) },
-            modifier = Modifier.fillMaxWidth().height(360.dp)
-        ) { view ->
-            val providerFuture = ProcessCameraProvider.getInstance(view.context)
+    LaunchedEffect(previewView, permitted) {
+        if (permitted) {
+            val providerFuture = ProcessCameraProvider.getInstance(context)
             providerFuture.addListener({
                 val provider = providerFuture.get()
-                val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
+                val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 val imageCapture = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
                 try {
                     provider.unbindAll()
                     provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
+                    cameraProvider = provider
                     capture = imageCapture
                 } catch (error: Exception) {
                     message = error.message ?: "Camera could not start."
                 }
             }, mainExecutor)
         }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            cameraProvider?.unbindAll()
+            cameraExecutor.shutdown()
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+        AndroidView(
+            factory = { previewView },
+            update = {},
+            modifier = Modifier.fillMaxWidth().height(360.dp)
+        )
         Spacer(Modifier.height(8.dp))
         Text(message, style = MaterialTheme.typography.bodySmall)
         if (!locationPermitted) {

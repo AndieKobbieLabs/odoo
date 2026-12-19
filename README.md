@@ -110,7 +110,7 @@ This is the differentiated product layer:
 
 This documentation describes the **target architecture and proposed contracts**. It does not claim that the native Android client, `forwarder_pwa_ops` addon, API endpoints, WhatsApp workflows, carrier adapters or Risk Firewall are already implemented in this Odoo source tree. The addon directory was not present at the time these docs were authored. Treat field names and endpoint shapes in the design docs as proposals until implemented and covered by tests.
 
-The upstream Odoo source remains the base. Custom product code should live in dedicated addon(s), a separately versioned native Android project (or a clearly isolated repository subtree), and documented integration services.
+The upstream Odoo source remains the base. This branch now contains an initial forwarder_pwa_ops addon scaffold with a fail-closed pre-dispatch risk gate, address fingerprint freshness check, manager group, inspection view and focused tests. It is not yet validated in a running Odoo installation. The native Android project, production API contract, offline sync engine, Risk Firewall provider, carrier adapters, WhatsApp integration and override approval wizard remain unimplemented. Custom product code stays isolated from Odoo core.
 
 ## Upstream Odoo
 

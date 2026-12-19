@@ -1,12 +1,13 @@
 {
     "name": "Forwarder Operations",
-    "summary": "Pre-dispatch address risk controls for forwarder operations",
-    "version": "20.0.1.0.0",
+    "summary": "Pre-dispatch address risk and operational workflows for forwarders",
+    "version": "20.0.1.1.0",
     "category": "Inventory/Inventory",
     "license": "LGPL-3",
-    "depends": ["stock", "mail"],
+    "depends": ["stock", "mail", "web"],
     "data": [
         "security/forwarder_groups.xml",
+        "security/ir.access.csv",
         "views/stock_picking_views.xml",
     ],
     "installable": True,

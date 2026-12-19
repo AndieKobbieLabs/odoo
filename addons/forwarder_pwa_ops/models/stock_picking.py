@@ -20,7 +20,7 @@ class StockPicking(models.Model):
 
     forwarder_rider_id = fields.Many2one(
         "res.users", string="Assigned Rider", copy=False, index=True, tracking=True,
-        domain=lambda self: [("groups_id", "in", self.env.ref("forwarder_pwa_ops.group_forwarder_rider").id)],
+        domain=lambda self: [("all_group_ids", "in", self.env.ref("forwarder_pwa_ops.group_forwarder_rider").id)],
     )
     forwarder_carrier_code = fields.Char(copy=False, index=True, tracking=True)
     forwarder_service_code = fields.Char(copy=False, index=True, tracking=True)

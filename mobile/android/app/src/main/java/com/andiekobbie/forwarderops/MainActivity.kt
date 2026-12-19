@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             var brandPrimary by remember { mutableStateOf<String?>(null) }
             var brandSecondary by remember { mutableStateOf<String?>(null) }
+            var activeCompanyId by remember { mutableStateOf<Int?>(null) }
             ForwarderTheme(brandPrimaryHex = brandPrimary, brandSecondaryHex = brandSecondary) {
                 var baseUrl by remember { mutableStateOf(store.baseUrl() ?: BuildConfig.ODOO_BASE_URL) }
                 var apiKey by remember { mutableStateOf("") }
@@ -48,7 +49,7 @@ class MainActivity : ComponentActivity() {
                         try {
                             val key = apiKey.ifBlank { store.apiKey().orEmpty() }
                             val rows = OdooApiFactory.create(baseUrl, key).listPickings(
-                                mapOf("mode" to mode, "limit" to 100, "offset" to 0)
+                                mapOf("mode" to mode, "limit" to 100, "offset" to 0, "company_id" to activeCompanyId)
                             )
                             pickings.clear()
                             pickings.addAll(rows)
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
                                             val key = apiKey.ifBlank { store.apiKey().orEmpty() }
                                             store.save(baseUrl, key)
                                             val context = OdooApiFactory.create(baseUrl, key).getContext(emptyMap())
+                                            activeCompanyId = (context["active_company_id"] as? Number)?.toInt()
                                             val branding = context["branding"] as? Map<*, *>
                                             brandPrimary = branding?.get("primary")?.toString()
                                             brandSecondary = branding?.get("secondary")?.toString()
@@ -120,7 +122,7 @@ class MainActivity : ComponentActivity() {
                                                 try {
                                                     val key = store.apiKey().orEmpty()
                                                     detail = OdooApiFactory.create(baseUrl, key)
-                                                        .getPickingDetail(mapOf("picking_id" to (item["id"] as Number).toLong().toInt()))
+                                                        .getPickingDetail(mapOf("picking_id" to (item["id"] as Number).toLong().toInt(), "company_id" to activeCompanyId))
                                                 } catch (error: Exception) {
                                                     status = error.message ?: "Could not load transfer."
                                                 }
@@ -151,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                         try {
                                             val key = store.apiKey().orEmpty()
                                             PodUploadRepository(OdooApiFactory.create(baseUrl, key))
-                                                .uploadPhoto(pickingId, file, latitude, longitude)
+                                                .uploadPhoto(pickingId, activeCompanyId ?: error("No active company."), file, latitude, longitude)
                                             status = "POD photo uploaded and attached to the transfer."
                                         } catch (error: Exception) {
                                             status = error.message ?: "POD upload failed."
@@ -185,7 +187,8 @@ class MainActivity : ComponentActivity() {
                                             try {
                                                 val key = store.apiKey().orEmpty()
                                                 OdooApiFactory.create(baseUrl, key).startRecipientVerification(
-                                                    mapOf("picking_id" to (record["id"] as Number).toLong().toInt())
+                                                    mapOf("picking_id" to (record["id"] as Number).toLong().toInt(),
+                                                        "company_id" to activeCompanyId)
                                                 )
                                                 status = "WhatsApp verification queued. Provider delivery is not yet connected."
                                                 detail = null
@@ -200,7 +203,7 @@ class MainActivity : ComponentActivity() {
                                         val pickingId = (record["id"] as Number).toLong()
                                         scope.launch {
                                             try {
-                                                OfflineOutbox(this@MainActivity).queueAddressAssessment(pickingId)
+                                                OfflineOutbox(this@MainActivity).queueAddressAssessment(pickingId, activeCompanyId ?: error("No active company."))
                                                 status = "Address assessment saved to the offline outbox."
                                                 detail = null
                                             } catch (error: Exception) {

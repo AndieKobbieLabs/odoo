@@ -7,6 +7,7 @@
 - Address changes stale an earlier GREEN assessment and block dispatch.
 - Internal transfers are outside the forwarder outbound gate.
 - Deterministic address tests cover line overflow, dummy postcodes, missing phone and landmark-led address text.
+- Risk Firewall service tests cover clean addresses, dummy postcodes, missing phones, PO Box restrictions and overflow preservation.
 
 ## Required before merge
 

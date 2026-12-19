@@ -298,6 +298,12 @@ class ForwarderMobileApi(models.Model):
         allowed = {"delivered", "failed_no_answer", "failed_bad_door", "failed_access", "refused", "other"}
         if outcome not in allowed:
             raise UserError(_("Unsupported delivery outcome."))
+        if outcome == "delivered" and picking.company_id.forwarder_require_pod:
+            evidence_count = self.env["forwarder.pod.evidence"].sudo().search_count([
+                ("picking_id", "=", picking.id), ("company_id", "=", picking.company_id.id),
+            ])
+            if not evidence_count:
+                raise UserError(_("Capture proof of delivery before recording a delivered outcome."))
         if outcome != "delivered" and len((reason or "").strip()) < 5:
             raise UserError(_("A short explanation is required for an unsuccessful attempt."))
         lat = float(latitude) if latitude is not None else None

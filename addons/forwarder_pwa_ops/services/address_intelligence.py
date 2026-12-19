@@ -35,8 +35,12 @@ def assess_address(address, phone, carrier_code=None, service_code=None, policy=
     reasons = []
     status = "green"
     postcode = str(address.get("zip") or "").strip().upper().replace(" ", "")
-    if not phone or len(re.sub(r"\D", "", phone)) < 7:
+    phone_required = policy.phone_required if policy else True
+    if phone_required and (not phone or len(re.sub(r"\D", "", phone)) < 7):
         status, reasons = "red", ["PHONE_MISSING_OR_INVALID"]
+    po_box = bool(re.search(r"\\b(P\\.?O\\.?\\s*BOX|POST OFFICE BOX)\\b", text, re.I))
+    if po_box and policy and not policy.po_box_allowed:
+        status, reasons = "red", ["PO_BOX_NOT_ACCEPTED_BY_CARRIER"]
     elif postcode in DUMMY_POSTCODES:
         status, reasons = "amber", ["DUMMY_POSTCODE"]
     elif not postcode:

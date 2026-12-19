@@ -8,6 +8,8 @@ interface OperationsApi {
     suspend fun getContext(@Body args: Map<String, @JvmSuppressWildcards Any?> = emptyMap()): Map<String, Any?>
     @POST("json/2/forwarder.mobile.api/list_my_pickings")
     suspend fun listPickings(@Body args: Map<String, @JvmSuppressWildcards Any?>): List<Map<String, Any?>>
+    @POST("json/2/forwarder.mobile.api/resolve_transfer_reference")
+    suspend fun resolveTransferReference(@Body args: Map<String, @JvmSuppressWildcards Any?>): Map<String, Any?>
     @POST("json/2/forwarder.mobile.api/get_picking_detail")
     suspend fun getPickingDetail(@Body args: Map<String, @JvmSuppressWildcards Any?>): Map<String, Any?>
     @POST("json/2/forwarder.mobile.api/queue_address_assessment")

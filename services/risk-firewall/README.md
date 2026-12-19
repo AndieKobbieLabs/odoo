@@ -25,4 +25,4 @@ pytest
 
 ## Scope boundary
 
-This is a deterministic heuristic baseline, not a machine-learning model, geocoder, postcode database, carrier API or WhatsApp provider. It requires current carrier policy data supplied by Odoo. No customer PII should be used in test fixtures. The Odoo-side outbound worker and response signature verification remain to be connected.
+This is a deterministic heuristic baseline, not a machine-learning model, geocoder, postcode database, carrier API or WhatsApp provider. It requires current carrier policy data supplied by Odoo. No customer PII should be used in test fixtures. The Odoo addon contains the outbound queue worker and verifies response signatures; the service still needs deployed HTTPS hosting, tenant secret provisioning, monitoring and integration testing before production use.

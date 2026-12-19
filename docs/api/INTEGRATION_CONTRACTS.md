@@ -24,13 +24,13 @@ These are the allowlisted native-client commands currently represented by the `f
 
 `POST /forwarder/v1/risk/callback`
 
-Required JSON fields: `event_id`, `company_id`, `assessment_id`, `status`. Optional verdict fields include `confidence`, `reason_codes`, `carrier_safe_lines`, `digital_postcode`, and `provider_reference`.
+Required JSON fields: `event_id`, `company_id`, `assessment_id`, `status`, `policy_version`. Optional verdict fields include `confidence`, `reason_codes`, `carrier_safe_lines`, `digital_postcode`, and `provider_reference`.
 
 Headers:
 - `X-Forwarder-Timestamp`: Unix timestamp in seconds.
 - `X-Forwarder-Signature`: `sha256=<hex HMAC-SHA256>`.
 
-Signature input is `timestamp + "." + raw_request_body`. The current implementation uses Odoo system parameter `forwarder.webhook_hmac_secret` and a five-minute timestamp window. This is a scaffold: add provider-specific key rotation, rate limiting, durable replay protection and strict payload schemas before production.
+Signature input is `timestamp + "." + raw_request_body`. The current implementation uses Odoo system parameter `forwarder.webhook_hmac_secret` and a five-minute timestamp window. This callback secret is separate from the per-company Risk Firewall service secret used by the synchronous queue worker. This is a scaffold: add provider-specific key rotation, rate limiting, durable replay protection and strict payload schemas before production.
 
 ## Recipient confirmation callback
 

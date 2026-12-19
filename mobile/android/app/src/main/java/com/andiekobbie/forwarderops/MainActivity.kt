@@ -17,6 +17,7 @@ import com.andiekobbie.forwarderops.data.OdooApiFactory
 import com.andiekobbie.forwarderops.data.OfflineOutbox
 import com.andiekobbie.forwarderops.data.PodUploadRepository
 import com.andiekobbie.forwarderops.ui.PodCameraScreen
+import com.andiekobbie.forwarderops.ui.BarcodeScannerScreen
 import com.andiekobbie.forwarderops.data.SecureWorkspaceStore
 import com.andiekobbie.forwarderops.ui.theme.ForwarderTheme
 import com.andiekobbie.forwarderops.ui.theme.OdooCard
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
                 var appName by remember { mutableStateOf("Forwarder Operations") }
                 var detail by remember { mutableStateOf<Map<String, Any?>?>(null) }
                 var cameraPickingId by remember { mutableStateOf<Long?>(null) }
+                var scanning by remember { mutableStateOf(false) }
                 val pickings = remember { mutableStateListOf<Map<String, Any?>>() }
                 val scope = rememberCoroutineScope()
 
@@ -112,7 +114,10 @@ class MainActivity : ComponentActivity() {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(if (mode == "warehouse") "Warehouse queue" else "My delivery route",
                                     style = MaterialTheme.typography.titleLarge)
-                                TextButton(onClick = { loadPickings() }) { Text("Refresh") }
+                                Row {
+                                    TextButton(onClick = { scanning = true }) { Text("Scan") }
+                                    TextButton(onClick = { loadPickings() }) { Text("Refresh") }
+                                }
                             }
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(pickings, key = { it["id"].toString() }) { item ->
@@ -142,6 +147,37 @@ class MainActivity : ComponentActivity() {
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(status, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (scanning) {
+                    Dialog(onDismissRequest = { scanning = false }) {
+                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+                            BarcodeScannerScreen(
+                                onScanned = { code ->
+                                    scanning = false
+                                    scope.launch {
+                                        try {
+                                            val key = store.apiKey().orEmpty()
+                                            val api = OdooApiFactory.create(baseUrl, key)
+                                            val resolved = api.resolveTransferReference(mapOf(
+                                                "barcode" to code, "company_id" to activeCompanyId, "mode" to mode
+                                            ))
+                                            if (resolved["matched"] == true) {
+                                                detail = api.getPickingDetail(mapOf(
+                                                    "picking_id" to resolved["picking_id"],
+                                                    "company_id" to activeCompanyId
+                                                ))
+                                            } else {
+                                                status = "No active outgoing transfer matches this code. Current scanner resolves transfer references only."
+                                            }
+                                        } catch (error: Exception) {
+                                            status = error.message ?: "Barcode lookup failed."
+                                        }
+                                    }
+                                },
+                                onCancel = { scanning = false }
+                            )
+                        }
                     }
                 }
                 cameraPickingId?.let { pickingId ->

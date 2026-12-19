@@ -51,6 +51,9 @@ class StockPicking(models.Model):
             "street2": partner.street2 or "", "city": partner.city or "",
             "zip": partner.zip or "", "state": partner.state_id.code or "",
             "country": partner.country_id.code or "",
+            "carrier_code": self.forwarder_carrier_code or "",
+            "service_code": self.forwarder_service_code or "",
+            "policy_version": self.company_id.forwarder_risk_policy_version or "v1",
         }
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

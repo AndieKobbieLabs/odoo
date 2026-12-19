@@ -166,3 +166,103 @@ class ForwarderMobileApi(models.Model):
         })
         picking.message_post(body=_("Recipient address verification queued for WhatsApp. Delivery depends on a configured provider worker."))
         return {"verification_id": verification.id, "state": "queued", "provider_sent": False}
+
+    @api.model
+    def submit_pod_evidence(self, picking_id, evidence_type, file_name, mime_type, content_base64,
+                            latitude=None, longitude=None):
+        import base64
+        import binascii
+        import hashlib
+        import re
+
+        picking = self._get_authorised_picking(picking_id)
+        user = self.env.user
+        if not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
+            raise AccessError(_("Rider permission is required to submit delivery evidence."))
+        if picking.user_id != user:
+            raise AccessError(_("This transfer is not assigned to your rider account."))
+        if picking.state in ("done", "cancel"):
+            raise UserError(_("Evidence cannot be added to a completed or cancelled transfer."))
+        if evidence_type not in ("photo", "signature"):
+            raise UserError(_("Unsupported evidence type."))
+        if mime_type not in ("image/jpeg", "image/png"):
+            raise UserError(_("Only JPEG and PNG evidence is accepted."))
+        if not isinstance(content_base64, str) or len(content_base64) > 2800000:
+            raise UserError(_("Evidence exceeds the 2 MB upload limit."))
+        try:
+            raw = base64.b64decode(content_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise UserError(_("Evidence payload is not valid base64."))
+        if not raw or len(raw) > 2 * 1024 * 1024:
+            raise UserError(_("Evidence must be between 1 byte and 2 MB."))
+        if mime_type == "image/jpeg" and not raw.startswith(b"\\xff\\xd8\\xff"):
+            raise UserError(_("JPEG file signature does not match its declared content type."))
+        if mime_type == "image/png" and not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+            raise UserError(_("PNG file signature does not match its declared content type."))
+        safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file_name or "pod-evidence")
+        attachment = self.env["ir.attachment"].sudo().create({
+            "name": safe_name[:128],
+            "type": "binary",
+            "datas": content_base64,
+            "mimetype": mime_type,
+            "res_model": "stock.picking",
+            "res_id": picking.id,
+            "public": False,
+        })
+        lat = float(latitude) if latitude is not None else None
+        lon = float(longitude) if longitude is not None else None
+        if (lat is None) != (lon is None):
+            raise UserError(_("Latitude and longitude must be supplied together."))
+        if lat is not None and not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise UserError(_("GPS coordinates are outside valid ranges."))
+        evidence = self.env["forwarder.pod.evidence"].sudo().create({
+            "company_id": picking.company_id.id,
+            "picking_id": picking.id,
+            "evidence_type": evidence_type,
+            "attachment_id": attachment.id,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "mime_type": mime_type,
+            "byte_size": len(raw),
+            "captured_at": fields.Datetime.now(),
+            "latitude": lat,
+            "longitude": lon,
+            "uploaded_by": user.id,
+        })
+        picking.message_post(
+            body=_("Delivery evidence uploaded (%(kind)s).", kind=evidence_type),
+            attachment_ids=[attachment.id],
+            subtype_xmlid="mail.mt_note",
+        )
+        return {"evidence_id": evidence.id, "sha256": evidence.sha256, "uploaded": True}
+
+    @api.model
+    def record_delivery_outcome(self, picking_id, outcome, reason=None, latitude=None, longitude=None):
+        picking = self._get_authorised_picking(picking_id)
+        user = self.env.user
+        if not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
+            raise AccessError(_("Rider permission is required to record a delivery outcome."))
+        if picking.user_id != user:
+            raise AccessError(_("This transfer is not assigned to your rider account."))
+        allowed = {"delivered", "failed_no_answer", "failed_bad_door", "failed_access", "refused", "other"}
+        if outcome not in allowed:
+            raise UserError(_("Unsupported delivery outcome."))
+        if outcome != "delivered" and len((reason or "").strip()) < 5:
+            raise UserError(_("A short explanation is required for an unsuccessful attempt."))
+        lat = float(latitude) if latitude is not None else None
+        lon = float(longitude) if longitude is not None else None
+        if (lat is None) != (lon is None):
+            raise UserError(_("Latitude and longitude must be supplied together."))
+        if lat is not None and not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise UserError(_("GPS coordinates are outside valid ranges."))
+        record = self.env["forwarder.delivery.outcome"].sudo().create({
+            "company_id": picking.company_id.id,
+            "picking_id": picking.id,
+            "outcome": outcome,
+            "reason": reason,
+            "latitude": lat,
+            "longitude": lon,
+            "recorded_by": user.id,
+        })
+        picking.message_post(body=_("Rider recorded delivery outcome: %(outcome)s. %(reason)s",
+                                    outcome=outcome, reason=reason or ""))
+        return {"outcome_id": record.id, "recorded": True}

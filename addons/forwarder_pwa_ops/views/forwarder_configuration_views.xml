@@ -57,6 +57,9 @@
                 <field name="policy_version"/>
                 <field name="assessed_at"/>
                 <field name="stale"/>
+                <field name="attempt_count"/>
+                <field name="next_attempt_at"/>
+                <field name="provider_error"/>
             </list>
         </field>
     </record>

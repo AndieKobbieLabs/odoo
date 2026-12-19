@@ -68,6 +68,15 @@ class ForwarderMobileApi(models.Model):
                 "city": picking.partner_id.city,
                 "postcode": picking.partner_id.zip,
                 "country": picking.partner_id.country_id.name,
+                "door": {
+                    "latitude": picking.partner_id.forwarder_door_latitude,
+                    "longitude": picking.partner_id.forwarder_door_longitude,
+                    "gate": picking.partner_id.forwarder_door_gate,
+                    "floor": picking.partner_id.forwarder_door_floor,
+                    "unit": picking.partner_id.forwarder_door_unit,
+                    "care_of": picking.partner_id.forwarder_door_care_of,
+                    "verified_at": picking.partner_id.forwarder_door_verified_at.isoformat() if picking.partner_id.forwarder_door_verified_at else None,
+                },
             },
         }
 

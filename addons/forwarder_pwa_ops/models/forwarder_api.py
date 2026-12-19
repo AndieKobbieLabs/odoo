@@ -32,7 +32,7 @@ class ForwarderMobileApi(models.Model):
         }
 
     @api.model
-    def list_my_pickings(self, mode="warehouse", limit=50, offset=0):
+    def list_my_pickings(self, mode="warehouse", limit=50, offset=0, company_id=None):
         user = self.env.user
         if mode == "warehouse" and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
             raise AccessError(_("Warehouse access is not enabled for this account."))
@@ -42,8 +42,11 @@ class ForwarderMobileApi(models.Model):
             raise UserError(_("Unsupported operations mode."))
         if not isinstance(limit, int) or not 1 <= limit <= 100 or not isinstance(offset, int) or offset < 0:
             raise UserError(_("Invalid pagination values."))
+        selected_company_id = company_id or self.env.company.id
+        if selected_company_id not in user.company_ids.ids:
+            raise AccessError(_("The selected workspace is not available to this account."))
         domain = [
-            ("company_id", "in", user.company_ids.ids),
+            ("company_id", "=", selected_company_id),
             ("picking_type_code", "=", "outgoing"),
             ("state", "not in", ["done", "cancel"]),
         ]
@@ -60,8 +63,8 @@ class ForwarderMobileApi(models.Model):
         } for p in records]
 
     @api.model
-    def get_picking_detail(self, picking_id):
-        picking = self._get_authorised_picking(picking_id)
+    def get_picking_detail(self, picking_id, company_id=None):
+        picking = self._get_authorised_picking(picking_id, company_id)
         user = self.env.user
         if user.has_group("forwarder_pwa_ops.group_forwarder_rider") and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse") and picking.user_id != user:
             raise AccessError(_("This transfer is not assigned to your rider account."))
@@ -89,12 +92,15 @@ class ForwarderMobileApi(models.Model):
         }
 
     @api.model
-    def _get_authorised_picking(self, picking_id):
+    def _get_authorised_picking(self, picking_id, company_id=None):
         if not isinstance(picking_id, int):
             raise UserError(_("Invalid picking identifier."))
+        selected_company_id = company_id or self.env.company.id
+        if selected_company_id not in self.env.user.company_ids.ids:
+            raise AccessError(_("The selected workspace is not available to this account."))
         picking = self.env["stock.picking"].search([
             ("id", "=", picking_id),
-            ("company_id", "in", self.env.user.company_ids.ids),
+            ("company_id", "=", selected_company_id),
             ("picking_type_code", "=", "outgoing"),
         ], limit=1)
         if not picking:
@@ -102,15 +108,15 @@ class ForwarderMobileApi(models.Model):
         return picking
 
     @api.model
-    def queue_address_assessment(self, picking_id, idempotency_key=None):
-        picking = self._get_authorised_picking(picking_id)
+    def queue_address_assessment(self, picking_id, idempotency_key=None, company_id=None):
+        picking = self._get_authorised_picking(picking_id, company_id)
         if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
             raise AccessError(_("Warehouse permission is required for risk triage."))
         return picking.action_forwarder_request_risk_assessment(idempotency_key or str(uuid.uuid4()))
 
     @api.model
-    def preview_carrier_address(self, picking_id, carrier_code, service_code="*"):
-        picking = self._get_authorised_picking(picking_id)
+    def preview_carrier_address(self, picking_id, carrier_code, service_code="*", company_id=None):
+        picking = self._get_authorised_picking(picking_id, company_id)
         policy = self.env["forwarder.carrier.policy"].search([
             ("company_id", "=", picking.company_id.id),
             ("carrier_code", "=", carrier_code),
@@ -133,8 +139,8 @@ class ForwarderMobileApi(models.Model):
         return result
 
     @api.model
-    def start_recipient_verification(self, picking_id):
-        picking = self._get_authorised_picking(picking_id)
+    def start_recipient_verification(self, picking_id, company_id=None):
+        picking = self._get_authorised_picking(picking_id, company_id)
         if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
             raise AccessError(_("Warehouse permission is required to request recipient verification."))
         if picking.forwarder_risk_status != "amber":
@@ -172,13 +178,13 @@ class ForwarderMobileApi(models.Model):
 
     @api.model
     def submit_pod_evidence(self, picking_id, evidence_type, file_name, mime_type, content_base64,
-                            latitude=None, longitude=None):
+                            latitude=None, longitude=None, company_id=None):
         import base64
         import binascii
         import hashlib
         import re
 
-        picking = self._get_authorised_picking(picking_id)
+        picking = self._get_authorised_picking(picking_id, company_id)
         user = self.env.user
         if not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
             raise AccessError(_("Rider permission is required to submit delivery evidence."))
@@ -239,8 +245,8 @@ class ForwarderMobileApi(models.Model):
         return {"evidence_id": evidence.id, "sha256": evidence.sha256, "uploaded": True}
 
     @api.model
-    def record_delivery_outcome(self, picking_id, outcome, reason=None, latitude=None, longitude=None):
-        picking = self._get_authorised_picking(picking_id)
+    def record_delivery_outcome(self, picking_id, outcome, reason=None, latitude=None, longitude=None, company_id=None):
+        picking = self._get_authorised_picking(picking_id, company_id)
         user = self.env.user
         if not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
             raise AccessError(_("Rider permission is required to record a delivery outcome."))

@@ -8,6 +8,7 @@
     "data": [
         "security/forwarder_groups.xml",
         "security/ir.access.csv",
+        "data/ir_cron_data.xml",
         "views/stock_picking_views.xml",
         "views/forwarder_configuration_views.xml",
         "views/res_company_views.xml",

@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <xpath expr="//sheet//group" position="after">
                 <group string="Forwarder Address Risk" name="forwarder_address_risk">
+                    <field name="forwarder_rider_id" groups="forwarder_pwa_ops.group_forwarder_warehouse"/>
                     <field name="forwarder_carrier_code" groups="forwarder_pwa_ops.group_forwarder_warehouse"/>
                     <field name="forwarder_service_code" groups="forwarder_pwa_ops.group_forwarder_warehouse"/>
                     <field name="forwarder_risk_status" readonly="1"/>

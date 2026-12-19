@@ -14,4 +14,8 @@ interface OperationsApi {
     suspend fun queueAssessment(@Body args: Map<String, @JvmSuppressWildcards Any?>): Map<String, Any?>
     @POST("json/2/forwarder.mobile.api/start_recipient_verification")
     suspend fun startRecipientVerification(@Body args: Map<String, @JvmSuppressWildcards Any?>): Map<String, Any?>
+    @POST("json/2/forwarder.mobile.api/submit_pod_evidence")
+    suspend fun submitPodEvidence(@Body args: Map<String, @JvmSuppressWildcards Any?>): Map<String, Any?>
+    @POST("json/2/forwarder.mobile.api/record_delivery_outcome")
+    suspend fun recordDeliveryOutcome(@Body args: Map<String, @JvmSuppressWildcards Any?>): Map<String, Any?>
 }

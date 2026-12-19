@@ -68,8 +68,6 @@ class StockPicking(models.Model):
                 "forwarder_risk_override_reason": False,
                 "forwarder_risk_override_by": False,
                 "forwarder_risk_override_at": False,
-            "forwarder_risk_override_address_fingerprint": False,
-            "forwarder_risk_override_policy_version": False,
                 "forwarder_risk_override_address_fingerprint": False,
                 "forwarder_risk_override_policy_version": False,
             })
@@ -88,6 +86,8 @@ class StockPicking(models.Model):
             "forwarder_risk_override_reason": False,
             "forwarder_risk_override_by": False,
             "forwarder_risk_override_at": False,
+            "forwarder_risk_override_address_fingerprint": False,
+            "forwarder_risk_override_policy_version": False,
         })
 
     def action_forwarder_request_risk_assessment(self, idempotency_key=None):

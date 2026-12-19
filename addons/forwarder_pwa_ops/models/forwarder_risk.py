@@ -126,6 +126,7 @@ class ForwarderRiskAssessment(models.Model):
                 if not policy:
                     raise ValueError("No active carrier policy matches this transfer.")
                 payload = {
+                    "tenant_id": company.id,
                     "request_id": assessment.idempotency_key,
                     "policy_version": assessment.policy_version,
                     "address": {

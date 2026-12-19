@@ -75,8 +75,7 @@ class StockPicking(models.Model):
     def write(self, vals):
         protected = self._RISK_PROTECTED_FIELDS.intersection(vals)
         if protected and not self.env.su:
-            if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_risk_manager"):
-                raise AccessError(_("Only an authorised risk manager or trusted server process may change risk decisions."))
+            raise AccessError(_("Risk decisions and override audit fields can only be written by trusted server-side code."))
         result = super().write(vals)
         if {"partner_id"} & set(vals):
             # A changed delivery partner invalidates the previous decision and any override.

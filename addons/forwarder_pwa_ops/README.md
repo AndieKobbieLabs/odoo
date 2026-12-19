@@ -9,7 +9,8 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 ### Odoo domain and dispatch controls
 - Extends outgoing `stock.picking` with risk state, assessment timestamp, policy version, address fingerprint and audited override metadata.
 - Queues a risk assessment when outgoing stock is assigned, using an idempotency key and an immutable address snapshot.
-- Requires a current GREEN verdict for the current address and current company policy version before validation and stock completion.
+- Requires a current GREEN verdict for the current address and current company policy version before validation and stock completion, when the company explicitly enables the risk gate.
+- The company risk gate defaults to disabled to avoid unexpectedly blocking existing warehouse operations during addon installation. Enable it only after provider, carrier policy and exception procedures are validated.
 - Address changes make the stored assessment stale; partner changes also reset the picking's cached risk decision.
 - Adds a risk-manager-only override wizard with a mandatory reason, approver identity and timestamp.
 - Adds risk assessment, carrier policy, recipient verification, WhatsApp outbox and webhook event models.
@@ -40,7 +41,7 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 - Carrier policies must be entered and validated against each carrier's current official service documentation. No UPS/DHL/FedEx API is wired.
 - WhatsApp messages are queued only. A Meta WhatsApp Business Cloud API/Flow sender, template approval, provider delivery callbacks, opt-in/consent handling and retry worker remain to be built.
 - Signed callbacks currently share a configured HMAC secret. Per-provider secrets, key rotation, persistent replay-window enforcement, schema validation and rate limiting remain necessary before exposure.
-- Native Android still needs complete login UX, repository/ViewModel state management, true offline cache hydration, conflict resolution, CameraX POD, barcode scanner, GPS capture, FCM, accessibility, screenshot parity and device tests.
+- Native Android now has an initial CameraX POD photo capture flow with optional GPS and upload to Odoo. It still needs signature capture, barcode scanner, FCM, true offline cache hydration, conflict resolution, accessibility, screenshot parity and device tests.
 - iOS is not implemented.
 - No live Odoo database installation, Odoo test run, Gradle build or emulator test has been performed in this environment.
 
@@ -50,6 +51,7 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 - Set `forwarder.whatsapp.flow_name` only after the Flow exists and has been approved.
 - Configure a carrier policy for each company/carrier/service combination.
 - Set each forwarder's risk policy version when policy changes; old assessments will then be stale.
+- Leave the risk gate disabled during installation and pilot setup. Enable it per company only after end-to-end validation.
 - Create role memberships for Warehouse, Rider and Risk Manager users.
 - Keep Odoo API keys server-issued, least-privilege and revocable. Never embed service-account credentials in the Android app.
 

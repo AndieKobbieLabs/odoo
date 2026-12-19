@@ -1,0 +1,28 @@
+# Forwarder Risk Firewall service
+
+Standalone deterministic baseline service for pre-dispatch address triage.
+
+## Contract
+
+- `GET /healthz`: health only.
+- `POST /v1/assess`: signed JSON request; returns GREEN/AMBER/RED, reason codes, carrier-safe line candidates, overflow and policy version.
+- HMAC input: `timestamp + "." + raw_request_body`.
+- Request headers: `X-Forwarder-Timestamp`, `X-Forwarder-Signature: sha256=<hex>`.
+- Response headers: `X-Forwarder-Timestamp`, `X-Forwarder-Signature`.
+
+Set `RISK_FIREWALL_HMAC_SECRET` in the runtime secret store. Use HTTPS and a different secret per environment/tenant. Do not log request bodies or phone/address fields.
+
+## Run locally
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+export RISK_FIREWALL_HMAC_SECRET='replace-with-a-long-random-secret'
+uvicorn app.main:app --reload --port 8080
+pytest
+```
+
+## Scope boundary
+
+This is a deterministic heuristic baseline, not a machine-learning model, geocoder, postcode database, carrier API or WhatsApp provider. It requires current carrier policy data supplied by Odoo. No customer PII should be used in test fixtures. The Odoo-side outbound worker and response signature verification remain to be connected.

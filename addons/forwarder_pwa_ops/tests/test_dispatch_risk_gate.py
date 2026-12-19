@@ -1,4 +1,4 @@
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -60,3 +60,23 @@ class TestForwarderDispatchRiskGate(TransactionCase):
             "location_dest_id": internal_type.default_location_dest_id.id,
         })
         self.assertEqual(picking.picking_type_code, "internal")
+
+    def test_client_context_cannot_write_risk_verdict(self):
+        with self.assertRaises(AccessError):
+            self.picking.with_context(forwarder_trusted_update=True).write({
+                "forwarder_risk_status": "green",
+            })
+
+    def test_policy_version_change_invalidates_previous_green(self):
+        self.picking.action_forwarder_request_risk_assessment()
+        assessment = self.picking.forwarder_risk_assessment_ids[:1]
+        assessment.sudo().apply_verdict({
+            "status": "green",
+            "confidence": 0.9,
+            "reason_codes": [],
+            "carrier_safe_lines": ["10 TEST STREET"],
+        })
+        self.picking.company_id.write({"forwarder_risk_policy_version": "v2"})
+        self.assertTrue(assessment.stale)
+        with self.assertRaises(UserError):
+            self.picking.button_validate()

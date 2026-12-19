@@ -35,7 +35,7 @@ class ForwarderWebhookController(http.Controller):
     def risk_callback(self, **kwargs):
         payload = self._verified_payload()
         required = {"event_id", "company_id", "assessment_id", "status"}
-        if not payload or not required.issubset(payload):
+        if not isinstance(payload, dict) or not required.issubset(payload):
             return request.make_json_response({"accepted": False}, status=401)
         if (not isinstance(payload.get("event_id"), str) or not payload["event_id"] or len(payload["event_id"]) > 128
                 or not isinstance(payload.get("company_id"), int) or isinstance(payload.get("company_id"), bool)
@@ -63,7 +63,7 @@ class ForwarderWebhookController(http.Controller):
         if not assessment:
             event.write({"state": "rejected"})
             return request.make_json_response({"accepted": False}, status=404)
-        if assessment.status != "queued":
+        if assessment.status not in ("queued", "error"):
             event.write({"state": "rejected"})
             return request.make_json_response({"accepted": False, "reason": "assessment_not_pending"}, status=409)
         assessment.apply_verdict(payload)
@@ -79,9 +79,10 @@ class ForwarderWebhookController(http.Controller):
         if not payload or not required.issubset(payload):
             return request.make_json_response({"accepted": False}, status=401)
         if (not isinstance(payload.get("event_id"), str) or not payload["event_id"] or len(payload["event_id"]) > 128
-                or not isinstance(payload.get("company_id"), int) or isinstance(payload.get("company_id"), bool)
-                or not isinstance(payload.get("verification_id"), int) or isinstance(payload.get("verification_id"), bool)
-                or not isinstance(payload.get("challenge_ref"), str)):
+                or not isinstance(payload.get("company_id"), int) or isinstance(payload.get("company_id"), bool) or payload["company_id"] <= 0
+                or not isinstance(payload.get("verification_id"), int) or isinstance(payload.get("verification_id"), bool) or payload["verification_id"] <= 0
+                or not isinstance(payload.get("challenge_ref"), str) or not 1 <= len(payload["challenge_ref"]) <= 128
+                or isinstance(payload.get("latitude"), bool) or isinstance(payload.get("longitude"), bool)):
             return request.make_json_response({"accepted": False}, status=400)
         company = request.env["res.company"].sudo().browse(payload["company_id"]).exists()
         if not company:

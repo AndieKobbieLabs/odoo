@@ -30,12 +30,15 @@ class StockPicking(models.Model):
     forwarder_risk_override_reason = fields.Text(copy=False, readonly=True, tracking=True)
     forwarder_risk_override_by = fields.Many2one("res.users", copy=False, readonly=True, tracking=True)
     forwarder_risk_override_at = fields.Datetime(copy=False, readonly=True, tracking=True)
+    forwarder_risk_override_address_fingerprint = fields.Char(copy=False, readonly=True)
+    forwarder_risk_override_policy_version = fields.Char(copy=False, readonly=True)
 
     _RISK_PROTECTED_FIELDS = {
         "forwarder_risk_status", "forwarder_risk_reason_codes",
         "forwarder_risk_assessed_at", "forwarder_risk_policy_version",
         "forwarder_risk_address_fingerprint", "forwarder_risk_override_reason",
         "forwarder_risk_override_by", "forwarder_risk_override_at",
+        "forwarder_risk_override_address_fingerprint", "forwarder_risk_override_policy_version",
     }
 
     def _forwarder_current_address_fingerprint(self):
@@ -65,6 +68,10 @@ class StockPicking(models.Model):
                 "forwarder_risk_override_reason": False,
                 "forwarder_risk_override_by": False,
                 "forwarder_risk_override_at": False,
+            "forwarder_risk_override_address_fingerprint": False,
+            "forwarder_risk_override_policy_version": False,
+                "forwarder_risk_override_address_fingerprint": False,
+                "forwarder_risk_override_policy_version": False,
             })
         return result
 
@@ -158,6 +165,8 @@ class StockPicking(models.Model):
                 p.forwarder_risk_override_reason
                 and p.forwarder_risk_override_by
                 and p.forwarder_risk_override_at
+                and p.forwarder_risk_override_address_fingerprint == p._forwarder_current_address_fingerprint()
+                and p.forwarder_risk_override_policy_version == (p.company_id.forwarder_risk_policy_version or "v1")
             )
         )
         if blocked:

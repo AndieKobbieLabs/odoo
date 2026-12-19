@@ -12,7 +12,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -30,14 +29,34 @@ val LocalRiskPalette = staticCompositionLocalOf {
         Color(0xFF92400E), Color(0xFFFEE2E2), Color(0xFF991B1B), OdooBorder)
 }
 
+private fun parseBrand(value: String?, fallback: Color): Color {
+    if (value.isNullOrBlank()) return fallback
+    return try {
+        val hex = value.removePrefix("#")
+        when (hex.length) {
+            6 -> Color(("FF" + hex).toLong(16))
+            8 -> Color(hex.toLong(16))
+            else -> fallback
+        }
+    } catch (_: NumberFormatException) { fallback }
+}
+
 @Composable
-fun ForwarderTheme(content: @Composable () -> Unit) {
+fun ForwarderTheme(
+    brandPrimaryHex: String? = null,
+    brandSecondaryHex: String? = null,
+    content: @Composable () -> Unit
+) {
     MaterialTheme(
-        colorScheme = lightColorScheme(primary = OdooPlum, secondary = OdooTeal,
-            background = OdooCanvas, surface = Color.White, outline = OdooBorder),
+        colorScheme = lightColorScheme(
+            primary = parseBrand(brandPrimaryHex, OdooPlum),
+            secondary = parseBrand(brandSecondaryHex, OdooTeal),
+            background = OdooCanvas, surface = Color.White, outline = OdooBorder
+        ),
         typography = Typography(
             bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-            labelSmall = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace)),
+            labelSmall = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace)
+        ),
         shapes = Shapes(extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(4.dp),
             medium = RoundedCornerShape(6.dp), large = RoundedCornerShape(10.dp),
             extraLarge = RoundedCornerShape(16.dp)),

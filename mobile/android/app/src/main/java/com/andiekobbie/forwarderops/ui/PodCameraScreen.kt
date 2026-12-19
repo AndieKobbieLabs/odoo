@@ -1,6 +1,10 @@
 package com.andiekobbie.forwarderops.ui
 
 import android.Manifest
+import android.location.Location
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -27,7 +31,7 @@ import java.util.concurrent.Executors
 
 @Composable
 fun PodCameraScreen(
-    onCaptured: (File) -> Unit,
+    onCaptured: (File, Double?, Double?) -> Unit,
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
@@ -39,10 +43,17 @@ fun PodCameraScreen(
             PackageManager.PERMISSION_GRANTED)
     }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
+    var locationPermitted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
+    }
     var message by remember { mutableStateOf("Position the parcel or delivery evidence in frame.") }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { permitted = it }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results -> locationPermitted = results.values.any { it } }
 
     if (!permitted) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -78,6 +89,14 @@ fun PodCameraScreen(
         }
         Spacer(Modifier.height(8.dp))
         Text(message, style = MaterialTheme.typography.bodySmall)
+        if (!locationPermitted) {
+            TextButton(onClick = {
+                locationPermissionLauncher.launch(arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ))
+            }) { Text("Allow location for delivery evidence") }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 val activeCapture = capture ?: return@Button
@@ -87,7 +106,19 @@ fun PodCameraScreen(
                     override fun onImageSaved(result: ImageCapture.OutputFileResults) {
                         try {
                             compressForUpload(output)
-                            mainExecutor.execute { onCaptured(output) }
+                            if (locationPermitted) {
+                                val client = LocationServices.getFusedLocationProviderClient(context)
+                                client.getCurrentLocation(
+                                    Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                                    CancellationTokenSource().token
+                                ).addOnSuccessListener { location: Location? ->
+                                    mainExecutor.execute { onCaptured(output, location?.latitude, location?.longitude) }
+                                }.addOnFailureListener {
+                                    mainExecutor.execute { onCaptured(output, null, null) }
+                                }
+                            } else {
+                                mainExecutor.execute { onCaptured(output, null, null) }
+                            }
                         } catch (error: Exception) {
                             mainExecutor.execute { message = error.message ?: "Image processing failed." }
                         }

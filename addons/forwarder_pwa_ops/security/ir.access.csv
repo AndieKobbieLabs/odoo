@@ -4,3 +4,5 @@ access_forwarder_carrier_policy_manager,Forwarder carrier policies,model_forward
 access_forwarder_recipient_verification_manager,Forwarder recipient verifications,model_forwarder_recipient_verification,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
 access_forwarder_mobile_api_warehouse,Forwarder mobile API warehouse,model_forwarder_mobile_api,forwarder_pwa_ops.group_forwarder_warehouse,r,
 access_forwarder_mobile_api_rider,Forwarder mobile API rider,model_forwarder_mobile_api,forwarder_pwa_ops.group_forwarder_rider,r,
+access_forwarder_pod_evidence_manager,Forwarder POD evidence,model_forwarder_pod_evidence,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
+access_forwarder_delivery_outcome_manager,Forwarder delivery outcomes,model_forwarder_delivery_outcome,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"

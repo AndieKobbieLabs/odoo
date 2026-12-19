@@ -37,6 +37,12 @@ class ForwarderWebhookController(http.Controller):
         required = {"event_id", "company_id", "assessment_id", "status"}
         if not payload or not required.issubset(payload):
             return request.make_json_response({"accepted": False}, status=401)
+        if (not isinstance(payload.get("event_id"), str) or not payload["event_id"] or len(payload["event_id"]) > 128
+                or not isinstance(payload.get("company_id"), int) or isinstance(payload.get("company_id"), bool)
+                or not isinstance(payload.get("assessment_id"), int) or isinstance(payload.get("assessment_id"), bool)
+                or not isinstance(payload.get("status"), str)
+                or not isinstance(payload.get("policy_version"), str)):
+            return request.make_json_response({"accepted": False}, status=400)
         company = request.env["res.company"].sudo().browse(payload["company_id"]).exists()
         if not company:
             return request.make_json_response({"accepted": False}, status=404)
@@ -72,6 +78,11 @@ class ForwarderWebhookController(http.Controller):
                     "latitude", "longitude"}
         if not payload or not required.issubset(payload):
             return request.make_json_response({"accepted": False}, status=401)
+        if (not isinstance(payload.get("event_id"), str) or not payload["event_id"] or len(payload["event_id"]) > 128
+                or not isinstance(payload.get("company_id"), int) or isinstance(payload.get("company_id"), bool)
+                or not isinstance(payload.get("verification_id"), int) or isinstance(payload.get("verification_id"), bool)
+                or not isinstance(payload.get("challenge_ref"), str)):
+            return request.make_json_response({"accepted": False}, status=400)
         company = request.env["res.company"].sudo().browse(payload["company_id"]).exists()
         if not company:
             return request.make_json_response({"accepted": False}, status=404)

@@ -3,6 +3,7 @@ package com.andiekobbie.forwarderops.data
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.google.gson.JsonParser
 
 class OfflineReplayWorker(appContext: Context, params: WorkerParameters) :
     CoroutineWorker(appContext, params) {
@@ -16,8 +17,10 @@ class OfflineReplayWorker(appContext: Context, params: WorkerParameters) :
             for (mutation in dao.pendingMutations()) {
                 when (mutation.command) {
                     "queue_address_assessment" -> {
+                        val payload = JsonParser.parseString(mutation.payloadJson).asJsonObject
                         api.queueAssessment(mapOf(
                             "picking_id" to mutation.pickingId,
+                            "company_id" to payload.get("company_id").asInt,
                             "idempotency_key" to mutation.idempotencyKey
                         ))
                         dao.acknowledge(mutation.idempotencyKey, System.currentTimeMillis())

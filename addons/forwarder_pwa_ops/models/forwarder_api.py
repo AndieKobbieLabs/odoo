@@ -62,6 +62,33 @@ class ForwarderMobileApi(models.Model):
             "company_id": p.company_id.id,
         } for p in records]
 
+
+    @api.model
+    def resolve_transfer_reference(self, barcode, company_id=None, mode="warehouse"):
+        user = self.env.user
+        if mode == "warehouse" and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
+            raise AccessError(_("Warehouse access is not enabled for this account."))
+        if mode == "rider" and not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
+            raise AccessError(_("Rider access is not enabled for this account."))
+        if not isinstance(barcode, str) or not barcode.strip() or len(barcode) > 128:
+            raise UserError(_("Invalid barcode value."))
+        selected_company_id = company_id or self.env.company.id
+        if selected_company_id not in user.company_ids.ids:
+            raise AccessError(_("The selected workspace is not available to this account."))
+        domain = [
+            ("name", "=", barcode.strip()),
+            ("company_id", "=", selected_company_id),
+            ("picking_type_code", "=", "outgoing"),
+            ("state", "not in", ["done", "cancel"]),
+        ]
+        if mode == "rider":
+            domain.append(("user_id", "=", user.id))
+        picking = self.env["stock.picking"].search(domain, limit=1)
+        if not picking:
+            return {"matched": False, "supported_reference": "stock.picking.name"}
+        return {"matched": True, "picking_id": picking.id, "name": picking.name,
+                "company_id": picking.company_id.id}
+
     @api.model
     def get_picking_detail(self, picking_id, company_id=None):
         picking = self._get_authorised_picking(picking_id, company_id)

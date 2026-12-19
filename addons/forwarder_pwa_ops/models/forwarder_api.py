@@ -1,6 +1,8 @@
 import uuid
+import secrets
+from datetime import timedelta
 
-from odoo import _, api, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from ..services.address_intelligence import assess_address
@@ -108,3 +110,41 @@ class ForwarderMobileApi(models.AbstractModel):
         result["policy_found"] = bool(policy)
         result["policy_name"] = policy.name if policy else None
         return result
+
+    @api.model
+    def start_recipient_verification(self, picking_id):
+        picking = self._get_authorised_picking(picking_id)
+        if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
+            raise AccessError(_("Warehouse permission is required to request recipient verification."))
+        if picking.forwarder_risk_status != "amber":
+            raise UserError(_("Recipient verification is only requested for AMBER parcels."))
+        company = picking.company_id
+        if not company.forwarder_whatsapp_enabled:
+            raise UserError(_("WhatsApp is not enabled for this forwarder."))
+        phone = picking.partner_id.mobile or picking.partner_id.phone
+        if not phone:
+            raise UserError(_("The recipient has no mobile or telephone number recorded."))
+        flow_name = self.env["ir.config_parameter"].sudo().get_param("forwarder.whatsapp.flow_name")
+        if not flow_name:
+            raise UserError(_("The WhatsApp Flow name has not been configured."))
+        challenge_ref = secrets.token_urlsafe(32)
+        verification = self.env["forwarder.recipient.verification"].sudo().create({
+            "company_id": company.id,
+            "picking_id": picking.id,
+            "status": "queued",
+            "challenge_ref": challenge_ref,
+            "recipient_phone": phone,
+            "flow_name": flow_name,
+            "expires_at": fields.Datetime.now() + timedelta(minutes=30),
+        })
+        self.env["forwarder.whatsapp.outbox"].sudo().create({
+            "company_id": company.id,
+            "picking_id": picking.id,
+            "verification_id": verification.id,
+            "recipient_phone": phone,
+            "challenge_ref": challenge_ref,
+            "template_name": flow_name,
+            "state": "queued",
+        })
+        picking.message_post(body=_("Recipient address verification queued for WhatsApp. Delivery depends on a configured provider worker."))
+        return {"verification_id": verification.id, "state": "queued", "provider_sent": False}

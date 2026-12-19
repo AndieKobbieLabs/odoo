@@ -125,7 +125,14 @@ class StockPicking(models.Model):
         self.ensure_one()
         if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_risk_manager"):
             raise AccessError(_("Only an authorised risk manager may approve a dispatch override."))
-        raise UserError(_("The mandatory-reason override wizard is not implemented. Dispatch remains blocked."))
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Approve Dispatch Override"),
+            "res_model": "forwarder.risk.override.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_picking_id": self.id},
+        }
 
     def button_validate(self):
         blocked = self.filtered(

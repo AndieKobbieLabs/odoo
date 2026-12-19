@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity() {
             var brandPrimary by remember { mutableStateOf<String?>(null) }
             var brandSecondary by remember { mutableStateOf<String?>(null) }
             var activeCompanyId by remember { mutableStateOf<Int?>(null) }
+            var canWarehouse by remember { mutableStateOf(false) }
+            var canRider by remember { mutableStateOf(false) }
             ForwarderTheme(brandPrimaryHex = brandPrimary, brandSecondaryHex = brandSecondary) {
                 var baseUrl by remember { mutableStateOf(store.baseUrl() ?: BuildConfig.ODOO_BASE_URL) }
                 var apiKey by remember { mutableStateOf("") }
@@ -44,6 +46,8 @@ class MainActivity : ComponentActivity() {
                 var mode by remember { mutableStateOf("warehouse") }
                 var status by remember { mutableStateOf("Connect to your Odoo workspace.") }
                 var appName by remember { mutableStateOf("Forwarder Operations") }
+                var companies by remember { mutableStateOf<List<Pair<Int, String>>>(emptyList()) }
+                var companyMenuExpanded by remember { mutableStateOf(false) }
                 var detail by remember { mutableStateOf<Map<String, Any?>?>(null) }
                 var cameraPickingId by remember { mutableStateOf<Long?>(null) }
                 var scanning by remember { mutableStateOf(false) }
@@ -124,6 +128,11 @@ class MainActivity : ComponentActivity() {
                                             store.save(baseUrl, key)
                                             val context = OdooApiFactory.create(baseUrl, key).getContext(emptyMap())
                                             activeCompanyId = (context["active_company_id"] as? Number)?.toInt()
+                                            companies = (context["companies"] as? List<*>)?.mapNotNull { row ->
+                                                val company = row as? Map<*, *> ?: return@mapNotNull null
+                                                val id = (company["id"] as? Number)?.toInt() ?: return@mapNotNull null
+                                                id to (company["name"]?.toString() ?: "Workspace")
+                                            } ?: emptyList()
                                             val capabilities = context["capabilities"] as? Map<*, *>
                                             canWarehouse = capabilities?.get("warehouse") == true
                                             canRider = capabilities?.get("rider") == true
@@ -147,6 +156,39 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Connect workspace") }
                         } else {
+                            if (companies.size > 1) {
+                                Box {
+                                    TextButton(onClick = { companyMenuExpanded = true }) {
+                                        Text(companies.firstOrNull { it.first == activeCompanyId }?.second ?: "Select workspace")
+                                    }
+                                    DropdownMenu(expanded = companyMenuExpanded,
+                                        onDismissRequest = { companyMenuExpanded = false }) {
+                                        companies.forEach { company ->
+                                            DropdownMenuItem(
+                                                text = { Text(company.second) },
+                                                onClick = {
+                                                    companyMenuExpanded = false
+                                                    scope.launch {
+                                                        try {
+                                                            val key = store.apiKey().orEmpty()
+                                                            val context = OdooApiFactory.create(baseUrl, key)
+                                                                .getContext(mapOf("company_id" to company.first))
+                                                            activeCompanyId = company.first
+                                                            val branding = context["branding"] as? Map<*, *>
+                                                            brandPrimary = branding?.get("primary")?.toString()
+                                                            brandSecondary = branding?.get("secondary")?.toString()
+                                                            appName = branding?.get("app_name")?.toString() ?: company.second
+                                                            loadPickings()
+                                                        } catch (error: Exception) {
+                                                            status = error.message ?: "Could not switch workspace."
+                                                        }
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             if (canWarehouse && canRider) {
                                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                                     SegmentedButton(mode == "warehouse", { mode = "warehouse"; loadPickings() },

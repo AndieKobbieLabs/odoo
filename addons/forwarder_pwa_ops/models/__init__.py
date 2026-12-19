@@ -5,3 +5,4 @@ from . import forwarder_risk
 from . import forwarder_api
 from . import forwarder_webhook
 from . import forwarder_whatsapp
+from . import forwarder_delivery

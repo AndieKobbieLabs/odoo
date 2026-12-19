@@ -1,25 +1,64 @@
 # Forwarder Operations addon
 
-This initial addon increment implements a server-side pre-dispatch risk gate on outgoing stock pickings and a queue/staging action. It intentionally does not claim to call an external Risk Firewall provider.
+Version: 20.0.1.1.0
 
-## Implemented
-- Risk state and assessment metadata fields on stock.picking.
-- Address fingerprint over delivery partner address components.
-- Invalidation of risk decision and override when delivery partner changes.
-- Dispatch validation requires current GREEN assessment or complete override audit metadata.
-- Risk manager group.
-- Form view to inspect state and queue an assessment request.
-- Internal method seam for a trusted integration adapter to apply a verdict.
+This addon is an isolated Odoo 20 extension. It does not modify Odoo core and does not replace the existing PWA assets. The PWA remains available in the upstream tree as the visual/workflow reference; the native Android project is under `mobile/android`.
 
-## Not implemented
-- Risk provider HTTP client, webhook controller, HMAC/signature verification, retry/dead-letter queue.
-- Address normalisation, digital postcode, carrier-safe line generation or carrier rules.
-- WhatsApp templates/flows, recipient challenge lifecycle or provider callbacks.
-- Override approval wizard and reason capture UI.
-- Native Android API, app, authentication contract, offline outbox or evidence upload.
-- Multi-tenant record rules for new domain models (no new domain models are created in this increment).
+## Implemented in this branch
 
-## Important implementation note
-The dispatch gate is deliberately fail-closed for outgoing pickings. Before deployment, test every Odoo 20 picking type, backorder/immediate-transfer wizard path, stock validation flow, multi-company case and integration that calls button_validate. The override metadata has no user-facing approval path yet, so overrides cannot currently be created through the UI.
+### Odoo domain and dispatch controls
+- Extends outgoing `stock.picking` with risk state, assessment timestamp, policy version, address fingerprint and audited override metadata.
+- Queues a risk assessment when outgoing stock is assigned, using an idempotency key and an immutable address snapshot.
+- Requires a current GREEN verdict for the current address and current company policy version before validation and stock completion.
+- Address changes make the stored assessment stale; partner changes also reset the picking's cached risk decision.
+- Adds a risk-manager-only override wizard with a mandatory reason, approver identity and timestamp.
+- Adds risk assessment, carrier policy, recipient verification, WhatsApp outbox and webhook event models.
+- Adds company-level workspace branding and WhatsApp feature toggle fields.
+- Adds protected door-level fields to contacts.
 
-Install only after running the addon install and regression suite against the exact Odoo 20 commit pinned by the deployment.
+### Address intelligence
+- Deterministic baseline checks for missing/invalid phone, dummy/missing postcode, landmark phrases, carrier line overflow and configured PO Box rules.
+- Carrier line normalisation with explicit overflow returned for human review. It does not silently discard clipped unit/floor/care-of information.
+- Carrier policy records support company, carrier, service, max line length, encoding, PO Box allowance and phone requirement.
+- No carrier policy means AMBER/manual review, not assumed carrier compatibility.
+
+### Integration surfaces
+- Allowlisted `forwarder.mobile.api` methods for role context, picking lists/details, assessment queueing, carrier preview and WhatsApp verification queueing.
+- Signed HMAC callback endpoints for risk verdicts and recipient door confirmations.
+- Timestamp tolerance and event-id ledger for basic replay protection.
+- Provider-neutral WhatsApp outbox.
+
+### Native Android scaffold
+- Kotlin + Jetpack Compose project, Odoo-inspired design tokens, Warehouse/Rider mode selector and transfer list/detail.
+- Odoo JSON-2 API interface and HTTPS-only bearer API-key client.
+- API key encrypted with Android Keystore AES-GCM.
+- Room cache/outbox schema and WorkManager replay for address assessment requests.
+
+## Explicitly not production-complete
+
+- Risk scoring is a deterministic baseline, not a trained model, geocoder, postcode resolver or production external Risk Firewall.
+- Carrier policies must be entered and validated against each carrier's current official service documentation. No UPS/DHL/FedEx API is wired.
+- WhatsApp messages are queued only. A Meta WhatsApp Business Cloud API/Flow sender, template approval, provider delivery callbacks, opt-in/consent handling and retry worker remain to be built.
+- Signed callbacks currently share a configured HMAC secret. Per-provider secrets, key rotation, persistent replay-window enforcement, schema validation and rate limiting remain necessary before exposure.
+- Native Android still needs complete login UX, repository/ViewModel state management, true offline cache hydration, conflict resolution, CameraX POD, barcode scanner, GPS capture, FCM, accessibility, screenshot parity and device tests.
+- iOS is not implemented.
+- No live Odoo database installation, Odoo test run, Gradle build or emulator test has been performed in this environment.
+
+## Configuration required
+
+- Set a long random `forwarder.webhook_hmac_secret` in Odoo system parameters.
+- Set `forwarder.whatsapp.flow_name` only after the Flow exists and has been approved.
+- Configure a carrier policy for each company/carrier/service combination.
+- Set each forwarder's risk policy version when policy changes; old assessments will then be stale.
+- Create role memberships for Warehouse, Rider and Risk Manager users.
+- Keep Odoo API keys server-issued, least-privilege and revocable. Never embed service-account credentials in the Android app.
+
+## Test
+
+Run against the exact Odoo 20 checkout:
+
+```bash
+python odoo-bin -d forwarder_test -i forwarder_pwa_ops --test-enable --test-tags /forwarder_pwa_ops --stop-after-init --without-demo=all
+```
+
+The CI workflow in `.github/workflows/forwarder-addon-tests.yml` runs the focused addon suite. A green CI result is required before merge.

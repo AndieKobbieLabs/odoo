@@ -31,6 +31,7 @@ class CarrierPolicy(BaseModel):
 
 class AssessmentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    tenant_id: int = Field(gt=0)
     request_id: str = Field(min_length=1, max_length=128)
     policy_version: str = Field(min_length=1, max_length=64)
     address: Address
@@ -49,12 +50,12 @@ async def health():
 async def evaluate(request: Request, x_forwarder_timestamp: str = Header(default=""),
                    x_forwarder_signature: str = Header(default="")):
     raw = await request.body()
-    if not verify_request(x_forwarder_timestamp, x_forwarder_signature, raw):
-        raise HTTPException(status_code=401, detail="Invalid request signature")
     try:
         parsed = AssessmentRequest.model_validate_json(raw)
     except Exception:
         raise HTTPException(status_code=422, detail="Invalid assessment payload")
+    if not verify_request(x_forwarder_timestamp, x_forwarder_signature, raw, parsed.tenant_id):
+        raise HTTPException(status_code=401, detail="Invalid request signature")
     result = assess(parsed.model_dump())
     body = json.dumps(result, separators=(",", ":"), ensure_ascii=False).encode()
     timestamp = str(int(time.time()))
@@ -62,7 +63,7 @@ async def evaluate(request: Request, x_forwarder_timestamp: str = Header(default
         content=result,
         headers={
             "X-Forwarder-Timestamp": timestamp,
-            "X-Forwarder-Signature": sign_response(timestamp, body),
+            "X-Forwarder-Signature": sign_response(timestamp, body, parsed.tenant_id),
             "Cache-Control": "no-store",
         },
     )

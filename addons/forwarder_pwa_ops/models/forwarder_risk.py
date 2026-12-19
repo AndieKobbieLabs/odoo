@@ -165,7 +165,7 @@ class ForwarderRiskAssessment(models.Model):
                     },
                     "phone": picking.partner_id.mobile or picking.partner_id.phone or "",
                     "carrier_code": policy.carrier_code,
-                    "service_code": policy.service_code,
+                    "service_code": picking.forwarder_service_code or policy.service_code,
                     "policy": {
                         "max_line_length": policy.max_line_length,
                         "encoding": policy.encoding,

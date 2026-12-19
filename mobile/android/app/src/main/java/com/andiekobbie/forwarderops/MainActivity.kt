@@ -307,6 +307,22 @@ class MainActivity : ComponentActivity() {
                                         cameraPickingId = (record["id"] as Number).toLong()
                                         detail = null
                                     }) { Text("Capture POD") }
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            try {
+                                                val key = store.apiKey().orEmpty()
+                                                OdooApiFactory.create(baseUrl, key).recordDeliveryOutcome(mapOf(
+                                                    "picking_id" to (record["id"] as Number).toLong().toInt(),
+                                                    "company_id" to activeCompanyId,
+                                                    "outcome" to "delivered"
+                                                ))
+                                                status = "Delivered outcome recorded. Stock validation remains a separate Odoo operation."
+                                                detail = null
+                                            } catch (error: Exception) {
+                                                status = error.message ?: "Could not record delivered outcome. Check POD requirement."
+                                            }
+                                        }
+                                    }) { Text("Record delivered") }
                                 }
                                 if (record["risk_status"]?.toString() == "amber") {
                                     TextButton(onClick = {

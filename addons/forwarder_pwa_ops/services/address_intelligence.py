@@ -21,7 +21,6 @@ def sanitise_carrier_lines(lines, max_length=35, encoding="ascii"):
         if len(normalised) <= max_length:
             output.append(normalised)
             continue
-        # Prefer a word boundary, but retain the entire unshipped remainder for operator review.
         cut = normalised.rfind(" ", 0, max_length + 1)
         cut = cut if cut > 0 else max_length
         output.append(normalised[:cut].rstrip())
@@ -36,27 +35,41 @@ def assess_address(address, phone, carrier_code=None, service_code=None, policy=
     status = "green"
     postcode = str(address.get("zip") or "").strip().upper().replace(" ", "")
     phone_required = policy.phone_required if policy else True
+
     if phone_required and (not phone or len(re.sub(r"\D", "", phone)) < 7):
-        status, reasons = "red", ["PHONE_MISSING_OR_INVALID"]
-    po_box = bool(re.search(r"\\b(P\\.?O\\.?\\s*BOX|POST OFFICE BOX)\\b", text, re.I))
+        status = "red"
+        reasons.append("PHONE_MISSING_OR_INVALID")
+    po_box = bool(re.search(r"\b(P\.?O\.?\s*BOX|POST OFFICE BOX)\b", text, re.I))
     if po_box and policy and not policy.po_box_allowed:
-        status, reasons = "red", ["PO_BOX_NOT_ACCEPTED_BY_CARRIER"]
-    elif postcode in DUMMY_POSTCODES:
-        status, reasons = "amber", ["DUMMY_POSTCODE"]
+        status = "red"
+        reasons.append("PO_BOX_NOT_ACCEPTED_BY_CARRIER")
+    if not text:
+        status = "red"
+        reasons.append("ADDRESS_MISSING")
+    if postcode in DUMMY_POSTCODES:
+        if status != "red":
+            status = "amber"
+        reasons.append("DUMMY_POSTCODE")
     elif not postcode:
-        status, reasons = "amber", ["POSTCODE_MISSING"]
-    elif any(term in text.lower() for term in LANDMARK_TERMS):
-        status, reasons = "amber", ["LANDMARK_BASED_ADDRESS"]
-    elif not text:
-        status, reasons = "red", ["ADDRESS_MISSING"]
+        if status != "red":
+            status = "amber"
+        reasons.append("POSTCODE_MISSING")
+    if any(term in text.lower() for term in LANDMARK_TERMS):
+        if status != "red":
+            status = "amber"
+        reasons.append("LANDMARK_BASED_ADDRESS")
+
     max_length = policy.max_line_length if policy else 35
     encoding = policy.encoding if policy else "ascii"
     line_result = sanitise_carrier_lines(
         [address.get("street") or "", address.get("street2") or "", address.get("city") or ""],
         max_length=max_length, encoding=encoding,
     )
-    if line_result["requires_review"] and status == "green":
-        status, reasons = "amber", ["CARRIER_LINE_OVERFLOW"]
+    if line_result["requires_review"]:
+        if status == "green":
+            status = "amber"
+        reasons.append("CARRIER_LINE_OVERFLOW")
+
     return {
         "status": status,
         "confidence": 0.55 if status == "green" else 0.8,

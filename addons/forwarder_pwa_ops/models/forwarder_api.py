@@ -112,6 +112,7 @@ class ForwarderMobileApi(models.Model):
             "risk_status": picking.forwarder_risk_status,
             "risk_reasons": picking.forwarder_risk_reason_codes,
             "recipient": picking.partner_id.name,
+            "recipient_phone": picking.partner_id.mobile or picking.partner_id.phone,
             "address": {
                 "street": picking.partner_id.street,
                 "street2": picking.partner_id.street2,
@@ -125,6 +126,7 @@ class ForwarderMobileApi(models.Model):
                     "floor": picking.partner_id.forwarder_door_floor,
                     "unit": picking.partner_id.forwarder_door_unit,
                     "care_of": picking.partner_id.forwarder_door_care_of,
+                    "access_notes": picking.partner_id.forwarder_door_access_notes,
                     "verified_at": picking.partner_id.forwarder_door_verified_at.isoformat() if picking.partner_id.forwarder_door_verified_at else None,
                 },
             },

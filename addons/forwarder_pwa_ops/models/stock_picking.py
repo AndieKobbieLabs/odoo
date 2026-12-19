@@ -18,6 +18,10 @@ RISK_STATES = [
 class StockPicking(models.Model):
     _inherit = "stock.picking"
 
+    forwarder_rider_id = fields.Many2one(
+        "res.users", string="Assigned Rider", copy=False, index=True, tracking=True,
+        domain=lambda self: [("groups_id", "in", self.env.ref("forwarder_pwa_ops.group_forwarder_rider").id)],
+    )
     forwarder_carrier_code = fields.Char(copy=False, index=True, tracking=True)
     forwarder_service_code = fields.Char(copy=False, index=True, tracking=True)
     forwarder_risk_status = fields.Selection(

@@ -51,6 +51,7 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 ## Configuration required
 
 - Configure each company's Risk Firewall HTTPS URL and tenant-specific HMAC secret. Configure the service's `RISK_FIREWALL_HMAC_SECRETS` mapping with the same company ID/secret pair.
+- If using the separate inbound webhook routes, also set a distinct long random `forwarder.webhook_hmac_secret` system parameter for the trusted integration proxy.
 - Set the company's WhatsApp Flow Name only after the Flow exists and has been approved.
 - Configure a carrier policy for each company/carrier/service combination.
 - Set each forwarder's risk policy version when policy changes; old assessments will then be stale.

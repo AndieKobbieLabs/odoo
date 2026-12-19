@@ -57,6 +57,9 @@ class ForwarderWebhookController(http.Controller):
         if not assessment:
             event.write({"state": "rejected"})
             return request.make_json_response({"accepted": False}, status=404)
+        if assessment.status != "queued":
+            event.write({"state": "rejected"})
+            return request.make_json_response({"accepted": False, "reason": "assessment_not_pending"}, status=409)
         assessment.apply_verdict(payload)
         event.write({"state": "processed", "processed_at": fields.Datetime.now()})
         return request.make_json_response({"accepted": True})

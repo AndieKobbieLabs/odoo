@@ -7,7 +7,7 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 ## Implemented in this branch
 
 ### Odoo domain and dispatch controls
-- Extends outgoing `stock.picking` with risk state, assessment timestamp, policy version, address fingerprint and audited override metadata.
+- Extends outgoing `stock.picking` with explicit Rider assignment, carrier/service selection, risk state, assessment timestamp, policy version, address fingerprint and audited override metadata.
 - Queues a risk assessment when outgoing stock is assigned, using an idempotency key and an immutable address snapshot.
 - Requires a current GREEN verdict for the current address and current company policy version before validation and stock completion, when the company explicitly enables the risk gate.
 - The company risk gate defaults to disabled to avoid unexpectedly blocking existing warehouse operations during addon installation. Enable it only after provider, carrier policy and exception procedures are validated.
@@ -16,6 +16,7 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 - Adds risk assessment, carrier policy, recipient verification, WhatsApp outbox and webhook event models.
 - Adds company-level workspace branding and WhatsApp feature toggle fields.
 - Adds protected door-level fields to contacts.
+- Adds POD evidence and delivery outcome records, with a rider-scoped API for photo/signature payloads and delivery-attempt outcomes.
 
 ### Address intelligence
 - Deterministic baseline checks for missing/invalid phone, dummy/missing postcode, landmark phrases, carrier line overflow and configured PO Box rules.
@@ -30,7 +31,9 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 - Provider-neutral WhatsApp outbox.
 
 ### Native Android scaffold
-- Kotlin + Jetpack Compose project, Odoo-inspired design tokens, Warehouse/Rider mode selector and transfer list/detail.
+- Kotlin + Jetpack Compose project, Odoo-inspired design tokens, role-aware Warehouse/Rider modes and transfer list/detail.
+- ML Kit barcode scanner for exact outgoing transfer references.
+- CameraX POD photo capture with optional GPS and upload to Odoo.
 - Odoo JSON-2 API interface and HTTPS-only bearer API-key client.
 - API key encrypted with Android Keystore AES-GCM.
 - Room cache/outbox schema and WorkManager replay for address assessment requests.

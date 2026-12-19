@@ -1,5 +1,10 @@
 import hashlib
+import hmac
 import json
+import time
+from datetime import timedelta
+
+import requests
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -29,6 +34,9 @@ class ForwarderRiskAssessment(models.Model):
     assessed_at = fields.Datetime(readonly=True)
     idempotency_key = fields.Char(required=True, index=True, copy=False)
     stale = fields.Boolean(compute="_compute_stale", store=True, index=True)
+    attempt_count = fields.Integer(default=0, readonly=True)
+    next_attempt_at = fields.Datetime(readonly=True, index=True)
+    provider_error = fields.Text(readonly=True)
 
     _idempotency_unique = models.Constraint(
         "unique(company_id, idempotency_key)",
@@ -61,8 +69,12 @@ class ForwarderRiskAssessment(models.Model):
         self.ensure_one()
         if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_risk_manager") and not self.env.su:
             raise UserError(_("Only the trusted integration or a risk manager can apply a verdict."))
+        if self.status not in ("queued", "error"):
+            raise ValidationError(_("Only a pending assessment can accept a verdict."))
         if self.stale:
             raise ValidationError(_("Cannot apply a verdict to an assessment for an outdated address."))
+        if verdict.get("policy_version") != self.policy_version:
+            raise ValidationError(_("Risk provider returned a verdict for a different policy version."))
         status = verdict.get("status")
         if status not in ("green", "amber", "red"):
             raise ValidationError(_("Unsupported risk verdict."))
@@ -83,9 +95,98 @@ class ForwarderRiskAssessment(models.Model):
             "digital_postcode": verdict.get("digital_postcode"),
             "provider_reference": verdict.get("provider_reference"),
             "assessed_at": fields.Datetime.now(),
+            "provider_error": False,
+            "next_attempt_at": False,
         })
         self.picking_id._forwarder_sync_latest_assessment(self)
         return True
+
+    @api.model
+    def _cron_process_queue(self, limit=25):
+        now = fields.Datetime.now()
+        assessments = self.sudo().search([
+            ("status", "in", ["queued", "error"]),
+            ("attempt_count", "<", 5),
+            "|", ("next_attempt_at", "=", False), ("next_attempt_at", "<=", now),
+        ], limit=limit, order="create_date, id")
+        for assessment in assessments:
+            company = assessment.company_id
+            picking = assessment.picking_id
+            try:
+                endpoint = (company.forwarder_risk_service_url or "").strip().rstrip("/")
+                secret = company.forwarder_risk_service_secret or ""
+                if not endpoint.startswith("https://") or not secret:
+                    raise ValueError("Risk Firewall HTTPS URL and tenant HMAC secret must be configured.")
+                policy = self.env["forwarder.carrier.policy"].sudo().search([
+                    ("company_id", "=", company.id),
+                    ("carrier_code", "=", picking.forwarder_carrier_code or ""),
+                    ("service_code", "in", [picking.forwarder_service_code or "*", "*"]),
+                    ("active", "=", True),
+                ], order="service_code desc", limit=1)
+                if not policy:
+                    raise ValueError("No active carrier policy matches this transfer.")
+                payload = {
+                    "request_id": assessment.idempotency_key,
+                    "policy_version": assessment.policy_version,
+                    "address": {
+                        "street": picking.partner_id.street or "",
+                        "street2": picking.partner_id.street2 or "",
+                        "city": picking.partner_id.city or "",
+                        "postcode": picking.partner_id.zip or "",
+                        "country": picking.partner_id.country_id.name or "",
+                    },
+                    "phone": picking.partner_id.mobile or picking.partner_id.phone or "",
+                    "carrier_code": policy.carrier_code,
+                    "service_code": policy.service_code,
+                    "policy": {
+                        "max_line_length": policy.max_line_length,
+                        "encoding": policy.encoding,
+                        "po_box_allowed": policy.po_box_allowed,
+                        "phone_required": policy.phone_required,
+                    },
+                }
+                raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+                timestamp = str(int(time.time()))
+                digest = hmac.new(secret.encode(), timestamp.encode() + b"." + raw, hashlib.sha256).hexdigest()
+                response = requests.post(
+                    endpoint + "/v1/assess",
+                    data=raw,
+                    headers={
+                        "Content-Type": "application/json",
+                        "X-Forwarder-Timestamp": timestamp,
+                        "X-Forwarder-Signature": "sha256=" + digest,
+                    },
+                    timeout=(3, 10),
+                    allow_redirects=False,
+                )
+                response.raise_for_status()
+                response_timestamp = response.headers.get("X-Forwarder-Timestamp", "")
+                response_signature = response.headers.get("X-Forwarder-Signature", "")
+                try:
+                    response_stamp = int(response_timestamp)
+                except (TypeError, ValueError):
+                    raise ValueError("Risk provider response timestamp is missing or invalid.")
+                if abs(int(time.time()) - response_stamp) > 300:
+                    raise ValueError("Risk provider response timestamp is outside the allowed window.")
+                expected = hmac.new(
+                    secret.encode(), response_timestamp.encode() + b"." + response.content, hashlib.sha256
+                ).hexdigest()
+                if not hmac.compare_digest(response_signature, "sha256=" + expected):
+                    raise ValueError("Risk provider response signature is invalid.")
+                verdict = response.json()
+                if verdict.get("request_id") != assessment.idempotency_key:
+                    raise ValueError("Risk provider response does not match the assessment request.")
+                assessment.apply_verdict(verdict)
+            except Exception as error:
+                attempt = assessment.attempt_count + 1
+                assessment.write({
+                    "status": "error",
+                    "attempt_count": attempt,
+                    "provider_error": str(error)[:500],
+                    "next_attempt_at": fields.Datetime.now() + timedelta(minutes=min(2 ** attempt, 60)),
+                })
+        return len(assessments)
+
 
 
 class ForwarderCarrierPolicy(models.Model):

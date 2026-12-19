@@ -1,4 +1,4 @@
-id,name,model_id/id,group_id/id,operation,domain
+id,name,model_id,group_id/id,operation,domain
 access_forwarder_risk_assessment_manager,Forwarder risk assessments,model_forwarder_risk_assessment,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
 access_forwarder_carrier_policy_manager,Forwarder carrier policies,model_forwarder_carrier_policy,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"
 access_forwarder_recipient_verification_manager,Forwarder recipient verifications,model_forwarder_recipient_verification,forwarder_pwa_ops.group_forwarder_risk_manager,crud,"[('company_id', 'in', company_ids)]"

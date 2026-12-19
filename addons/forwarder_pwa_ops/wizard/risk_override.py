@@ -21,7 +21,7 @@ class ForwarderRiskOverrideWizard(models.TransientModel):
             raise UserError(_("Provide an auditable reason of at least 15 characters."))
         if picking.picking_type_code != "outgoing" or picking.state in ("done", "cancel"):
             raise UserError(_("Only an active outgoing transfer can receive an override."))
-        picking.sudo().with_context(forwarder_trusted_update=True).write({
+        picking.sudo().write({
             "forwarder_risk_override_reason": reason,
             "forwarder_risk_override_by": self.env.user.id,
             "forwarder_risk_override_at": fields.Datetime.now(),

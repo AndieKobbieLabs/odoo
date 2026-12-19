@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.andiekobbie.forwarderops.data.OdooApiFactory
 import com.andiekobbie.forwarderops.data.OfflineOutbox
 import com.andiekobbie.forwarderops.data.OfflineSyncScheduler
+import com.andiekobbie.forwarderops.data.OperationsDatabaseProvider
+import com.andiekobbie.forwarderops.data.PickingCacheEntity
+import kotlinx.coroutines.flow.first
 import com.andiekobbie.forwarderops.data.PodUploadRepository
 import com.andiekobbie.forwarderops.ui.PodCameraScreen
 import com.andiekobbie.forwarderops.ui.BarcodeScannerScreen
@@ -56,9 +59,42 @@ class MainActivity : ComponentActivity() {
                             )
                             pickings.clear()
                             pickings.addAll(rows)
+                            val company = activeCompanyId ?: 0
+                            val now = System.currentTimeMillis()
+                            val cached = rows.mapNotNull { row ->
+                                val id = (row["id"] as? Number)?.toLong() ?: return@mapNotNull null
+                                PickingCacheEntity(
+                                    pickingId = id,
+                                    reference = row["name"]?.toString() ?: id.toString(),
+                                    state = row["state"]?.toString() ?: "unknown",
+                                    riskStatus = row["risk_status"]?.toString() ?: "unscored",
+                                    scheduledDate = row["scheduled_date"]?.toString(),
+                                    lastServerSync = now,
+                                    companyId = company.toLong()
+                                )
+                            }
+                            OperationsDatabaseProvider.get(this@MainActivity).operationsDao().cachePickings(cached)
                             status = "${rows.size} active transfers loaded."
                         } catch (error: Exception) {
-                            status = error.message ?: "Could not load transfers."
+                            try {
+                                val company = activeCompanyId ?: 0
+                                val cached = OperationsDatabaseProvider.get(this@MainActivity)
+                                    .operationsDao().observePickings(company.toLong()).first()
+                                pickings.clear()
+                                pickings.addAll(cached.map { row ->
+                                    mapOf(
+                                        "id" to row.pickingId,
+                                        "name" to row.reference,
+                                        "state" to row.state,
+                                        "risk_status" to row.riskStatus,
+                                        "scheduled_date" to row.scheduledDate,
+                                        "company_id" to row.companyId
+                                    )
+                                })
+                                status = "Offline: showing ${cached.size} cached transfers. Open details and mutations require connectivity."
+                            } catch (_: Exception) {
+                                status = error.message ?: "Could not load transfers."
+                            }
                         }
                     }
                 }

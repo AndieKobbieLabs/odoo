@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_forwarder_risk" model="ir.ui.view">
+        <field name="name">stock.picking.form.forwarder.risk</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet//group" position="after">
+                <group string="Forwarder Address Risk" name="forwarder_address_risk">
+                    <field name="forwarder_risk_status" readonly="1"/>
+                    <field name="forwarder_risk_reason_codes" readonly="1"/>
+                    <field name="forwarder_risk_assessed_at" readonly="1"/>
+                    <field name="forwarder_risk_policy_version" readonly="1"/>
+                    <field name="forwarder_risk_override_reason" readonly="1"/>
+                    <field name="forwarder_risk_override_by" readonly="1"/>
+                    <field name="forwarder_risk_override_at" readonly="1"/>
+                    <button name="action_forwarder_request_risk_assessment"
+                            type="object" string="Queue Address Assessment"
+                            class="oe_highlight"
+                            invisible="picking_type_code != 'outgoing'"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

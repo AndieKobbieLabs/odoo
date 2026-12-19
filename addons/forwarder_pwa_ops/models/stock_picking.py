@@ -43,8 +43,9 @@ class StockPicking(models.Model):
     def _check_forwarder_rider_assignment(self):
         for picking in self:
             rider = picking.forwarder_rider_id
+            rider_group = self.env.ref("forwarder_pwa_ops.group_forwarder_rider")
             if rider and (
-                not rider.has_group("forwarder_pwa_ops.group_forwarder_rider")
+                rider_group not in rider.all_group_ids
                 or picking.company_id not in rider.company_ids
             ):
                 raise ValidationError(_("Assigned rider must have the Rider role and access to this company."))

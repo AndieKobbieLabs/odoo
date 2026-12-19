@@ -13,16 +13,20 @@ class ForwarderMobileApi(models.Model):
     _description = "Allowlisted Native Operations API"
 
     @api.model
-    def get_my_operations_context(self):
+    def get_my_operations_context(self, company_id=None):
         user = self.env.user
+        selected_company_id = company_id or self.env.company.id
+        if selected_company_id not in user.company_ids.ids:
+            raise AccessError(_("The selected workspace is not available to this account."))
+        company = self.env["res.company"].browse(selected_company_id)
         return {
             "user": {"id": user.id, "name": user.name},
             "companies": [{"id": c.id, "name": c.name} for c in user.company_ids],
-            "active_company_id": self.env.company.id,
+            "active_company_id": company.id,
             "branding": {
-                "app_name": self.env.company.forwarder_app_name or self.env.company.name,
-                "primary": self.env.company.forwarder_brand_primary or "#714B67",
-                "secondary": self.env.company.forwarder_brand_secondary or "#017E84",
+                "app_name": company.forwarder_app_name or company.name,
+                "primary": company.forwarder_brand_primary or "#714B67",
+                "secondary": company.forwarder_brand_secondary or "#017E84",
             },
             "capabilities": {
                 "warehouse": user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"),

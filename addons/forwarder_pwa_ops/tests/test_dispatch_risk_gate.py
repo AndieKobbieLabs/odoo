@@ -55,6 +55,9 @@ class TestForwarderDispatchRiskGate(TransactionCase):
             "confidence": 0.9,
             "reason_codes": [],
             "carrier_safe_lines": ["10 TEST STREET", "NOTTINGHAM"],
+            "carrier_overflow": [],
+            "requires_human_review": False,
+            "policy_version": assessment.policy_version,
         })
         self.assertEqual(self.picking.forwarder_risk_status, "green")
         self.customer.write({"street": "11 Changed Street"})
@@ -89,6 +92,9 @@ class TestForwarderDispatchRiskGate(TransactionCase):
             "confidence": 0.9,
             "reason_codes": [],
             "carrier_safe_lines": ["10 TEST STREET"],
+            "carrier_overflow": [],
+            "requires_human_review": False,
+            "policy_version": assessment.policy_version,
         })
         self.picking.company_id.write({"forwarder_risk_policy_version": "v2"})
         self.assertTrue(assessment.stale)

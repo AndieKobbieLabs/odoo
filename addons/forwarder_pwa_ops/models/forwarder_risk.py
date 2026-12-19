@@ -46,7 +46,8 @@ class ForwarderRiskAssessment(models.Model):
     @api.depends("address_fingerprint", "picking_id.partner_id", "picking_id.partner_id.street",
                  "picking_id.partner_id.street2", "picking_id.partner_id.city",
                  "picking_id.partner_id.zip", "picking_id.partner_id.country_id",
-                 "company_id.forwarder_risk_policy_version")
+                 "company_id.forwarder_risk_policy_version",
+                 "picking_id.forwarder_carrier_code", "picking_id.forwarder_service_code")
     def _compute_stale(self):
         for record in self:
             record.stale = (
@@ -87,6 +88,19 @@ class ForwarderRiskAssessment(models.Model):
         lines = verdict.get("carrier_safe_lines") or []
         if not isinstance(lines, list) or any(not isinstance(line, str) for line in lines):
             raise ValidationError(_("Carrier-safe lines must be a list of strings."))
+        picking = self.picking_id
+        policy = self.env["forwarder.carrier.policy"].sudo().search([
+            ("company_id", "=", self.company_id.id),
+            ("carrier_code", "=", picking.forwarder_carrier_code or ""),
+            ("service_code", "in", [picking.forwarder_service_code or "*", "*"]),
+            ("active", "=", True),
+        ], order="service_code desc", limit=1)
+        if not policy:
+            raise ValidationError(_("Carrier policy disappeared before the verdict was applied."))
+        if any(len(line) > policy.max_line_length for line in lines):
+            raise ValidationError(_("Risk provider returned a carrier line longer than the configured limit."))
+        if policy.encoding == "ascii" and any(not line.isascii() for line in lines):
+            raise ValidationError(_("Risk provider returned non-ASCII content for an ASCII carrier policy."))
         self.write({
             "status": status,
             "confidence": confidence,

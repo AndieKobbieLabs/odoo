@@ -1,3 +1,5 @@
+import uuid
+
 from odoo import fields, models
 
 

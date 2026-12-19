@@ -24,6 +24,7 @@
                         <field name="forwarder_risk_service_secret" password="True"/>
                         <field name="forwarder_whatsapp_enabled"/>
                         <field name="forwarder_whatsapp_flow_name" invisible="not forwarder_whatsapp_enabled"/>
+                        <field name="forwarder_require_pod"/>
                     </group>
                 </page>
             </xpath>

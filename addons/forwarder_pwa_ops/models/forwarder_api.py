@@ -19,6 +19,11 @@ class ForwarderMobileApi(models.Model):
             "user": {"id": user.id, "name": user.name},
             "companies": [{"id": c.id, "name": c.name} for c in user.company_ids],
             "active_company_id": self.env.company.id,
+            "branding": {
+                "app_name": self.env.company.forwarder_app_name or self.env.company.name,
+                "primary": self.env.company.forwarder_brand_primary or "#714B67",
+                "secondary": self.env.company.forwarder_brand_secondary or "#017E84",
+            },
             "capabilities": {
                 "warehouse": user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"),
                 "rider": user.has_group("forwarder_pwa_ops.group_forwarder_rider"),

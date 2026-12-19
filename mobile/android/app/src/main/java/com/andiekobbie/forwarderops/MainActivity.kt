@@ -1,6 +1,8 @@
 package com.andiekobbie.forwarderops
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
@@ -299,9 +301,25 @@ class MainActivity : ComponentActivity() {
                     AlertDialog(
                         onDismissRequest = { detail = null },
                         title = { Text(record["name"]?.toString() ?: "Transfer detail") },
-                        text = { Text("Risk: ${record["risk_status"]}\nRecipient: ${record["recipient"]}\nAddress: ${record["address"]}") },
+                        text = {
+                            val address = record["address"] as? Map<*, *>
+                            val door = address?.get("door") as? Map<*, *>
+                            Text(
+                                "Risk: ${record["risk_status"]}\nRecipient: ${record["recipient"]}" +
+                                    "\nPhone: ${record["recipient_phone"] ?: "Not available"}" +
+                                    "\nAddress: ${address?.get("street")} ${address?.get("street2")} ${address?.get("city")} ${address?.get("postcode")}" +
+                                    "\nDoor: ${door?.get("gate") ?: ""} ${door?.get("floor") ?: ""} ${door?.get("unit") ?: ""}" +
+                                    "\nAccess notes: ${door?.get("access_notes") ?: "None recorded"}"
+                            )
+                        },
                         confirmButton = {
                             Row {
+                                val phone = record["recipient_phone"]?.toString().orEmpty()
+                                if (phone.isNotBlank()) {
+                                    TextButton(onClick = {
+                                        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                                    }) { Text("Call recipient") }
+                                }
                                 if (mode == "rider") {
                                     TextButton(onClick = {
                                         cameraPickingId = (record["id"] as Number).toLong()

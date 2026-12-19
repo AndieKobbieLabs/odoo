@@ -45,9 +45,11 @@ class ForwarderRiskAssessment(models.Model):
         "An assessment request with this idempotency key already exists.",
     )
 
-    @api.depends("address_fingerprint", "picking_id.partner_id", "picking_id.partner_id.street",
-                 "picking_id.partner_id.street2", "picking_id.partner_id.city",
-                 "picking_id.partner_id.zip", "picking_id.partner_id.country_id",
+    @api.depends("address_fingerprint", "picking_id.partner_id", "picking_id.partner_id.name",
+                 "picking_id.partner_id.street", "picking_id.partner_id.street2",
+                 "picking_id.partner_id.city", "picking_id.partner_id.zip",
+                 "picking_id.partner_id.state_id", "picking_id.partner_id.state_id.code",
+                 "picking_id.partner_id.country_id", "picking_id.partner_id.country_id.code",
                  "picking_id.partner_id.phone", "picking_id.partner_id.mobile",
                  "picking_id.company_id", "company_id.forwarder_risk_policy_version",
                  "picking_id.forwarder_carrier_code", "picking_id.forwarder_service_code")

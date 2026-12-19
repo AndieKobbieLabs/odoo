@@ -188,7 +188,7 @@ class ForwarderMobileApi(models.Model):
         phone = picking.partner_id.mobile or picking.partner_id.phone
         if not phone:
             raise UserError(_("The recipient has no mobile or telephone number recorded."))
-        flow_name = self.env["ir.config_parameter"].sudo().get_param("forwarder.whatsapp.flow_name")
+        flow_name = company.forwarder_whatsapp_flow_name
         if not flow_name:
             raise UserError(_("The WhatsApp Flow name has not been configured."))
         challenge_ref = secrets.token_urlsafe(32)

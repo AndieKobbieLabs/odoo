@@ -13,6 +13,7 @@
 - Run Odoo module installation and focused tests on the exact Odoo 20 base commit.
 - Verify Odoo 20 `ir.access.csv` import and all XML view external IDs in a real database.
 - Test stock assignment, validation wizards, backorders, returns, multi-company, multi-warehouse and concurrent webhook deliveries.
+- Verify the company rollout flag is disabled by default and the gate blocks only after explicit enablement.
 - Run Gradle build and emulator tests for the native app.
 - Verify JSON-2 auth, API-key scope, pagination, role checks and multi-company data isolation.
 - Add carrier-specific golden fixtures and WhatsApp provider contract tests.

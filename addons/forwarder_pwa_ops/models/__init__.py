@@ -4,3 +4,4 @@ from . import stock_picking
 from . import forwarder_risk
 from . import forwarder_api
 from . import forwarder_webhook
+from . import forwarder_whatsapp

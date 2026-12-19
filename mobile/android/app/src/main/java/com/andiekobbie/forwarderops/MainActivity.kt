@@ -138,6 +138,22 @@ class MainActivity : ComponentActivity() {
                         text = { Text("Risk: ${record["risk_status"]}\nRecipient: ${record["recipient"]}\nAddress: ${record["address"]}") },
                         confirmButton = {
                             Row {
+                                if (record["risk_status"]?.toString() == "amber") {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            try {
+                                                val key = store.apiKey().orEmpty()
+                                                OdooApiFactory.create(baseUrl, key).startRecipientVerification(
+                                                    mapOf("picking_id" to (record["id"] as Number).toLong().toInt())
+                                                )
+                                                status = "WhatsApp verification queued. Provider delivery is not yet connected."
+                                                detail = null
+                                            } catch (error: Exception) {
+                                                status = error.message ?: "Could not queue WhatsApp verification."
+                                            }
+                                        }
+                                    }) { Text("Request WhatsApp pin") }
+                                }
                                 if (record["risk_status"]?.toString() != "green") {
                                     TextButton(onClick = {
                                         val pickingId = (record["id"] as Number).toLong()

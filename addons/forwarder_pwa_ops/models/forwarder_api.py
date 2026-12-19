@@ -3,6 +3,8 @@ import uuid
 from odoo import _, api, models
 from odoo.exceptions import AccessError, UserError
 
+from ..services.address_intelligence import assess_address
+
 
 class ForwarderMobileApi(models.AbstractModel):
     _name = "forwarder.mobile.api"
@@ -11,32 +13,36 @@ class ForwarderMobileApi(models.AbstractModel):
     @api.model
     def get_my_operations_context(self):
         user = self.env.user
-        companies = user.company_ids
         return {
             "user": {"id": user.id, "name": user.name},
-            "companies": [{"id": company.id, "name": company.name} for company in companies],
+            "companies": [{"id": c.id, "name": c.name} for c in user.company_ids],
             "active_company_id": self.env.company.id,
             "capabilities": {
-                "warehouse": user.has_group("stock.group_stock_user"),
-                "rider": user.has_group("stock.group_stock_user"),
+                "warehouse": user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"),
+                "rider": user.has_group("forwarder_pwa_ops.group_forwarder_rider"),
             },
             "api_contract": "v1",
         }
 
     @api.model
     def list_my_pickings(self, mode="warehouse", limit=50, offset=0):
+        user = self.env.user
+        if mode == "warehouse" and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
+            raise AccessError(_("Warehouse access is not enabled for this account."))
+        if mode == "rider" and not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
+            raise AccessError(_("Rider access is not enabled for this account."))
         if mode not in ("warehouse", "rider"):
             raise UserError(_("Unsupported operations mode."))
-        if not isinstance(limit, int) or not 1 <= limit <= 100:
-            raise UserError(_("Limit must be between 1 and 100."))
-        if not isinstance(offset, int) or offset < 0:
-            raise UserError(_("Offset must be non-negative."))
-        domain = [("company_id", "in", self.env.user.company_ids.ids),
-                  ("picking_type_code", "=", "outgoing"),
-                  ("state", "not in", ["done", "cancel"])]
+        if not isinstance(limit, int) or not 1 <= limit <= 100 or not isinstance(offset, int) or offset < 0:
+            raise UserError(_("Invalid pagination values."))
+        domain = [
+            ("company_id", "in", user.company_ids.ids),
+            ("picking_type_code", "=", "outgoing"),
+            ("state", "not in", ["done", "cancel"]),
+        ]
         if mode == "rider":
-            domain.append(("user_id", "=", self.env.uid))
-        pickings = self.env["stock.picking"].search(domain, limit=limit, offset=offset, order="scheduled_date, id")
+            domain.append(("user_id", "=", user.id))
+        records = self.env["stock.picking"].search(domain, limit=limit, offset=offset, order="scheduled_date, id")
         return [{
             "id": p.id, "name": p.name, "state": p.state,
             "scheduled_date": p.scheduled_date.isoformat() if p.scheduled_date else None,
@@ -44,18 +50,61 @@ class ForwarderMobileApi(models.AbstractModel):
             "risk_status": p.forwarder_risk_status,
             "risk_reasons": p.forwarder_risk_reason_codes,
             "company_id": p.company_id.id,
-        } for p in pickings]
+        } for p in records]
 
     @api.model
-    def queue_address_assessment(self, picking_id, idempotency_key=None):
+    def get_picking_detail(self, picking_id):
+        picking = self._get_authorised_picking(picking_id)
+        return {
+            "id": picking.id, "name": picking.name, "state": picking.state,
+            "risk_status": picking.forwarder_risk_status,
+            "risk_reasons": picking.forwarder_risk_reason_codes,
+            "recipient": picking.partner_id.name,
+            "address": {
+                "street": picking.partner_id.street,
+                "street2": picking.partner_id.street2,
+                "city": picking.partner_id.city,
+                "postcode": picking.partner_id.zip,
+                "country": picking.partner_id.country_id.name,
+            },
+        }
+
+    @api.model
+    def _get_authorised_picking(self, picking_id):
         if not isinstance(picking_id, int):
             raise UserError(_("Invalid picking identifier."))
         picking = self.env["stock.picking"].search([
-            ("id", "=", picking_id), ("company_id", "in", self.env.user.company_ids.ids),
+            ("id", "=", picking_id),
+            ("company_id", "in", self.env.user.company_ids.ids),
             ("picking_type_code", "=", "outgoing"),
         ], limit=1)
         if not picking:
             raise AccessError(_("The requested operation is not available."))
-        return picking.with_context(forwarder_api=True).action_forwarder_request_risk_assessment(
-            idempotency_key=idempotency_key or str(uuid.uuid4())
-        )
+        return picking
+
+    @api.model
+    def queue_address_assessment(self, picking_id, idempotency_key=None):
+        picking = self._get_authorised_picking(picking_id)
+        if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
+            raise AccessError(_("Warehouse permission is required for risk triage."))
+        return picking.action_forwarder_request_risk_assessment(idempotency_key or str(uuid.uuid4()))
+
+    @api.model
+    def preview_carrier_address(self, picking_id, carrier_code, service_code="*"):
+        picking = self._get_authorised_picking(picking_id)
+        policy = self.env["forwarder.carrier.policy"].search([
+            ("company_id", "=", picking.company_id.id),
+            ("carrier_code", "=", carrier_code),
+            ("service_code", "in", [service_code, "*"]),
+            ("active", "=", True),
+        ], order="service_code desc", limit=1)
+        address = {
+            "street": picking.partner_id.street, "street2": picking.partner_id.street2,
+            "city": picking.partner_id.city, "zip": picking.partner_id.zip,
+            "country": picking.partner_id.country_id.name,
+        }
+        result = assess_address(address, picking.partner_id.mobile or picking.partner_id.phone,
+                                carrier_code, service_code, policy)
+        result["policy_found"] = bool(policy)
+        result["policy_name"] = policy.name if policy else None
+        return result

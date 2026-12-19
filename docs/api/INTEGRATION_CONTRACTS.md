@@ -46,3 +46,10 @@ The signed callback correlates to a queued/sent verification, checks expiry and 
 - Webhook event IDs are unique per company.
 - Offline native mutations must preserve their idempotency key across retries.
 - A successful HTTP response is not proof of delivery; commands are acknowledged only after Odoo returns success.
+
+
+## Risk Firewall service request
+
+Odoo sends `POST {company.forwarder_risk_service_url}/v1/assess` from the scheduled queue worker. Payload includes tenant ID, idempotency request ID, policy version, address, phone, carrier/service and the selected carrier policy. Odoo signs the exact JSON body with the tenant secret. The service verifies the signature and signs the exact response body; Odoo verifies timestamp, signature, and request ID before applying the verdict.
+
+The service's tenant secret map is configured through `RISK_FIREWALL_HMAC_SECRETS`. Never put this secret in Android or browser code.

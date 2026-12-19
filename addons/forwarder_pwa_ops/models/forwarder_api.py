@@ -90,11 +90,19 @@ class ForwarderMobileApi(models.Model):
                 "company_id": picking.company_id.id}
 
     @api.model
-    def get_picking_detail(self, picking_id, company_id=None):
+    def get_picking_detail(self, picking_id, company_id=None, mode="warehouse"):
         picking = self._get_authorised_picking(picking_id, company_id)
         user = self.env.user
-        if user.has_group("forwarder_pwa_ops.group_forwarder_rider") and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse") and picking.forwarder_rider_id != user:
-            raise AccessError(_("This transfer is not assigned to your rider account."))
+        if mode == "rider":
+            if not user.has_group("forwarder_pwa_ops.group_forwarder_rider"):
+                raise AccessError(_("Rider access is not enabled for this account."))
+            if picking.forwarder_rider_id != user:
+                raise AccessError(_("This transfer is not assigned to your rider account."))
+        elif mode == "warehouse":
+            if not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
+                raise AccessError(_("Warehouse access is not enabled for this account."))
+        else:
+            raise UserError(_("Unsupported operations mode."))
         return {
             "id": picking.id, "name": picking.name, "state": picking.state,
             "risk_status": picking.forwarder_risk_status,

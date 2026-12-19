@@ -177,6 +177,7 @@ class ForwarderMobileApi(models.Model):
                                 carrier_code, service_code, policy)
         result["policy_found"] = bool(policy)
         result["policy_name"] = policy.name if policy else None
+        result["policy_version"] = picking.company_id.forwarder_risk_policy_version or "v1"
         if not policy:
             result["status"] = "amber"
             result["reason_codes"] = list(result["reason_codes"]) + ["CARRIER_POLICY_NOT_CONFIGURED"]

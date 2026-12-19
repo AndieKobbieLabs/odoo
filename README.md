@@ -108,9 +108,16 @@ This is the differentiated product layer:
 
 ## Repository status and implementation boundary
 
-This documentation describes the **target architecture and proposed contracts**. It does not claim that the native Android client, `forwarder_pwa_ops` addon, API endpoints, WhatsApp workflows, carrier adapters or Risk Firewall are already implemented in this Odoo source tree. The addon directory was not present at the time these docs were authored. Treat field names and endpoint shapes in the design docs as proposals until implemented and covered by tests.
+This branch now contains the first implementation increment, not merely a target architecture:
 
-The upstream Odoo source remains the base. This branch now contains an initial forwarder_pwa_ops addon scaffold with a fail-closed pre-dispatch risk gate, address fingerprint freshness check, manager group, inspection view and focused tests. It is not yet validated in a running Odoo installation. The native Android project, production API contract, offline sync engine, Risk Firewall provider, carrier adapters, WhatsApp integration and override approval wizard remain unimplemented. Custom product code stays isolated from Odoo core.
+- `addons/forwarder_pwa_ops`: Odoo domain records, pre-dispatch risk state, assignment-triggered assessment queue, address/policy freshness gate, manager override wizard, carrier policy model, deterministic address preview, recipient verification queue, signed webhook callbacks and an allowlisted native API facade.
+- `mobile/android`: initial Kotlin/Jetpack Compose application, Odoo-styled theme, workspace/API-key connection, Warehouse/Rider transfer list, JSON-2 client, Android Keystore-encrypted API key storage, Room outbox schema and WorkManager replay for address-assessment commands.
+- `.github/workflows`: Odoo addon installation/test workflow and Android Gradle build workflow.
+- `docs/`: research audit, architecture, parity matrix, API contracts, security, deployment, carrier/WhatsApp and test documentation.
+
+**This is an implementation scaffold, not a production release.** The Risk Firewall currently has a deterministic heuristic baseline and signed callback seam, not a production scoring provider or geocoder. Carrier policies require verified carrier-specific data. WhatsApp messages are queued but no Meta sender is connected. Native Android does not yet include full CameraX POD, barcode scanning, GPS capture, FCM, full offline cache hydration, conflict resolution or verified screen-by-screen PWA parity. iOS is not implemented.
+
+No Odoo module installation, Odoo test run, Android Gradle build or emulator/device test has been executed from this chat. The added CI workflows must run successfully and their failures must be resolved before merge. Custom product code remains isolated from Odoo core; all original Odoo PWA files remain in place.
 
 ## Upstream Odoo
 
@@ -130,5 +137,7 @@ Review upstream licensing and notices before redistributing modified Odoo files.
 - [Risk Firewall specification](docs/domain/RISK_FIREWALL_SPEC.md)
 - [Source bibliography](docs/research/SOURCE_LINKS_AND_BIBLIOGRAPHY.md)
 - [Forwarder addon implementation](addons/forwarder_pwa_ops/README.md)
+- [Native Android project](mobile/android/README.md)
+- [Integration contracts](docs/api/INTEGRATION_CONTRACTS.md)
 
 The addon is an initial server-side scaffold, not a complete production integration. Provider APIs, Android app, offline sync, WhatsApp workflows and carrier adapters remain explicitly unimplemented.

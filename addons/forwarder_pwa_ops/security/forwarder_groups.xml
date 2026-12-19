@@ -2,7 +2,6 @@
 <odoo>
     <record id="group_forwarder_risk_manager" model="res.groups">
         <field name="name">Forwarder Risk Manager</field>
-        <field name="category_id" ref="base.module_category_inventory"/>
         <field name="implied_ids" eval="[(4, ref('stock.group_stock_manager'))]"/>
     </record>
 </odoo>

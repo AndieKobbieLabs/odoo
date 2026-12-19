@@ -119,9 +119,13 @@ class ForwarderRecipientVerification(models.Model):
     company_id = fields.Many2one("res.company", required=True, default=lambda self: self.env.company, index=True)
     picking_id = fields.Many2one("stock.picking", required=True, ondelete="cascade", index=True)
     status = fields.Selection([
-        ("draft", "Draft"), ("sent", "Sent"), ("confirmed", "Confirmed"),
-        ("expired", "Expired"), ("cancelled", "Cancelled"),
+        ("draft", "Draft"), ("queued", "Queued for Provider"), ("sent", "Sent"),
+        ("confirmed", "Confirmed"), ("expired", "Expired"), ("cancelled", "Cancelled"),
     ], default="draft", required=True, index=True)
+    challenge_ref = fields.Char(required=True, index=True, copy=False)
+    recipient_phone = fields.Char(required=True, groups="base.group_system,forwarder_pwa_ops.group_forwarder_risk_manager")
+    flow_name = fields.Char(required=True)
+    provider_error = fields.Text(readonly=True)
     provider = fields.Selection([("whatsapp", "WhatsApp")], default="whatsapp", required=True)
     provider_message_id = fields.Char(index=True, copy=False)
     challenge_token_hash = fields.Char(copy=False, groups="base.group_system")

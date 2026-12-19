@@ -37,11 +37,13 @@ class ForwarderRiskAssessment(models.Model):
 
     @api.depends("address_fingerprint", "picking_id.partner_id", "picking_id.partner_id.street",
                  "picking_id.partner_id.street2", "picking_id.partner_id.city",
-                 "picking_id.partner_id.zip", "picking_id.partner_id.country_id")
+                 "picking_id.partner_id.zip", "picking_id.partner_id.country_id",
+                 "company_id.forwarder_risk_policy_version")
     def _compute_stale(self):
         for record in self:
             record.stale = (
                 record.address_fingerprint != record.picking_id._forwarder_current_address_fingerprint()
+                or record.policy_version != (record.company_id.forwarder_risk_policy_version or "v1")
             )
 
     @api.model

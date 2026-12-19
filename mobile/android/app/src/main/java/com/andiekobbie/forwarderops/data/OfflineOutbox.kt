@@ -20,7 +20,7 @@ class OfflineOutbox(private val context: Context) {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "forwarder-offline-outbox", ExistingWorkPolicy.KEEP, request
+            "forwarder-offline-outbox", ExistingWorkPolicy.APPEND_OR_REPLACE, request
         )
     }
 }

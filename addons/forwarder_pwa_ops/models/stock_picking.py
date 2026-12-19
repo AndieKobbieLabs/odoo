@@ -52,11 +52,11 @@ class StockPicking(models.Model):
 
     def write(self, vals):
         protected = self._RISK_PROTECTED_FIELDS.intersection(vals)
-        if protected and not self.env.su and not self.env.context.get("forwarder_trusted_update"):
+        if protected and not self.env.su:
             raise AccessError(_("Risk decisions and override audit fields can only be written by trusted server-side workflows."))
         result = super().write(vals)
         if "partner_id" in vals:
-            self.sudo().with_context(forwarder_trusted_update=True).write({
+            self.sudo().write({
                 "forwarder_risk_status": "unscored",
                 "forwarder_risk_reason_codes": False,
                 "forwarder_risk_assessed_at": False,
@@ -72,7 +72,7 @@ class StockPicking(models.Model):
         self.ensure_one()
         if assessment.picking_id != self or assessment.company_id != self.company_id:
             raise ValidationError(_("Assessment does not belong to this transfer and company."))
-        self.sudo().with_context(forwarder_trusted_update=True).write({
+        self.sudo().write({
             "forwarder_risk_status": assessment.status if assessment.status in ("green", "amber", "red") else "queued",
             "forwarder_risk_reason_codes": ",".join(assessment.reason_codes or []),
             "forwarder_risk_assessed_at": assessment.assessed_at,

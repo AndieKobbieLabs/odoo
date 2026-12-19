@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.andiekobbie.forwarderops.data.OdooApiFactory
+import com.andiekobbie.forwarderops.data.OfflineOutbox
 import com.andiekobbie.forwarderops.data.SecureWorkspaceStore
 import com.andiekobbie.forwarderops.ui.theme.ForwarderTheme
 import com.andiekobbie.forwarderops.ui.theme.OdooCard
@@ -135,7 +136,25 @@ class MainActivity : ComponentActivity() {
                         onDismissRequest = { detail = null },
                         title = { Text(record["name"]?.toString() ?: "Transfer detail") },
                         text = { Text("Risk: ${record["risk_status"]}\nRecipient: ${record["recipient"]}\nAddress: ${record["address"]}") },
-                        confirmButton = { TextButton(onClick = { detail = null }) { Text("Close") } }
+                        confirmButton = {
+                            Row {
+                                if (record["risk_status"]?.toString() != "green") {
+                                    TextButton(onClick = {
+                                        val pickingId = (record["id"] as Number).toLong()
+                                        scope.launch {
+                                            try {
+                                                OfflineOutbox(this@MainActivity).queueAddressAssessment(pickingId)
+                                                status = "Address assessment saved to the offline outbox."
+                                                detail = null
+                                            } catch (error: Exception) {
+                                                status = error.message ?: "Could not queue assessment."
+                                            }
+                                        }
+                                    }) { Text("Queue risk check") }
+                                }
+                                TextButton(onClick = { detail = null }) { Text("Close") }
+                            }
+                        }
                     )
                 }
             }

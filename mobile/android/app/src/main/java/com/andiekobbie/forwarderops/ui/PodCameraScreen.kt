@@ -55,27 +55,6 @@ fun PodCameraScreen(
         return
     }
 
-    LaunchedEffect(permitted) {
-        val providerFuture = ProcessCameraProvider.getInstance(context)
-        providerFuture.addListener({
-            val provider = providerFuture.get()
-            val preview = Preview.Builder().build()
-            val imageCapture = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                .build()
-            val previewView = PreviewView(context)
-            preview.setSurfaceProvider(previewView.surfaceProvider)
-            try {
-                provider.unbindAll()
-                provider.bindToLifecycle(
-                    lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture
-                )
-                capture = imageCapture
-            } catch (error: Exception) {
-                message = error.message ?: "Camera could not start."
-            }
-        }, mainExecutor)
-    }
 
     Column(Modifier.fillMaxWidth().padding(12.dp)) {
         AndroidView(

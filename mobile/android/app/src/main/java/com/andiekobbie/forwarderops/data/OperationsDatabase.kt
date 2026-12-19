@@ -9,7 +9,8 @@ data class PickingCacheEntity(
     val state: String,
     val riskStatus: String,
     val scheduledDate: String?,
-    val lastServerSync: Long
+    val lastServerSync: Long,
+    val companyId: Long
 )
 
 @Entity(tableName = "mutation_outbox")
@@ -25,8 +26,8 @@ data class MutationOutboxEntity(
 
 @Dao
 interface OperationsDao {
-    @Query("SELECT * FROM picking_cache ORDER BY scheduledDate")
-    fun observePickings(): kotlinx.coroutines.flow.Flow<List<PickingCacheEntity>>
+    @Query("SELECT * FROM picking_cache WHERE companyId = :companyId ORDER BY scheduledDate")
+    fun observePickings(companyId: Long): kotlinx.coroutines.flow.Flow<List<PickingCacheEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun cachePickings(records: List<PickingCacheEntity>)
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -37,7 +38,7 @@ interface OperationsDao {
     suspend fun acknowledge(key: String, acknowledgedAt: Long)
 }
 
-@Database(entities = [PickingCacheEntity::class, MutationOutboxEntity::class], version = 1, exportSchema = true)
+@Database(entities = [PickingCacheEntity::class, MutationOutboxEntity::class], version = 2, exportSchema = true)
 abstract class OperationsDatabase : RoomDatabase() {
     abstract fun operationsDao(): OperationsDao
 }

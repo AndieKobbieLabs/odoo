@@ -3,7 +3,10 @@ package com.andiekobbie.forwarderops
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.andiekobbie.forwarderops.data.OdooApiFactory
 import com.andiekobbie.forwarderops.data.SecureWorkspaceStore
 import com.andiekobbie.forwarderops.ui.theme.ForwarderTheme
+import com.andiekobbie.forwarderops.ui.theme.OdooCard
+import com.andiekobbie.forwarderops.ui.theme.RiskPill
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -26,58 +31,112 @@ class MainActivity : ComponentActivity() {
                 var connected by remember { mutableStateOf(false) }
                 var mode by remember { mutableStateOf("warehouse") }
                 var status by remember { mutableStateOf("Connect to your Odoo workspace.") }
+                var detail by remember { mutableStateOf<Map<String, Any?>?>(null) }
+                val pickings = remember { mutableStateListOf<Map<String, Any?>>() }
                 val scope = rememberCoroutineScope()
+
+                fun loadPickings() {
+                    scope.launch {
+                        try {
+                            val key = apiKey.ifBlank { store.apiKey().orEmpty() }
+                            val rows = OdooApiFactory.create(baseUrl, key).listPickings(
+                                mapOf("mode" to mode, "limit" to 100, "offset" to 0)
+                            )
+                            pickings.clear()
+                            pickings.addAll(rows)
+                            status = "${rows.size} active transfers loaded."
+                        } catch (error: Exception) {
+                            status = error.message ?: "Could not load transfers."
+                        }
+                    }
+                }
 
                 Scaffold(topBar = { TopAppBar(title = { Text("Forwarder Operations") }) }) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-                        OutlinedTextField(
-                            value = baseUrl, onValueChange = { baseUrl = it },
-                            label = { Text("Odoo workspace URL") }, singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = apiKey, onValueChange = { apiKey = it },
-                            label = { Text("Odoo API key") }, singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    status = "Connecting…"
-                                    try {
-                                        store.save(baseUrl, apiKey)
-                                        val context = OdooApiFactory.create(baseUrl, apiKey).getContext(emptyMap())
-                                        connected = true
-                                        apiKey = ""
-                                        status = "Connected. Workspace context loaded."
-                                    } catch (error: Exception) {
-                                        connected = false
-                                        status = error.message ?: "Connection failed."
+                        if (!connected) {
+                            OutlinedTextField(
+                                value = baseUrl, onValueChange = { baseUrl = it },
+                                label = { Text("Odoo workspace URL") }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = apiKey, onValueChange = { apiKey = it },
+                                label = { Text("Odoo API key") }, singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        status = "Connecting…"
+                                        try {
+                                            val key = apiKey.ifBlank { store.apiKey().orEmpty() }
+                                            store.save(baseUrl, key)
+                                            OdooApiFactory.create(baseUrl, key).getContext(emptyMap())
+                                            connected = true
+                                            apiKey = ""
+                                            loadPickings()
+                                        } catch (error: Exception) {
+                                            status = error.message ?: "Connection failed."
+                                        }
                                     }
-                                }
-                            },
-                            enabled = baseUrl.startsWith("https://") && apiKey.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Connect workspace") }
-                        Spacer(Modifier.height(12.dp))
-                        Text(status, style = MaterialTheme.typography.bodyMedium)
-                        if (connected) {
-                            Spacer(Modifier.height(24.dp))
+                                },
+                                enabled = baseUrl.startsWith("https://") &&
+                                    (apiKey.isNotBlank() || store.apiKey() != null),
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Connect workspace") }
+                        } else {
                             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                                SegmentedButton(mode == "warehouse", { mode = "warehouse" },
+                                SegmentedButton(mode == "warehouse", { mode = "warehouse"; loadPickings() },
                                     SegmentedButtonDefaults.itemShape(0, 2)) { Text("Warehouse") }
-                                SegmentedButton(mode == "rider", { mode = "rider" },
+                                SegmentedButton(mode == "rider", { mode = "rider"; loadPickings() },
                                     SegmentedButtonDefaults.itemShape(1, 2)) { Text("Rider") }
                             }
-                            Spacer(Modifier.height(16.dp))
-                            Text(if (mode == "warehouse") "Warehouse workspace" else "Rider workspace",
-                                style = MaterialTheme.typography.titleLarge)
-                            Text("Your role and company permissions are enforced by Odoo.")
+                            Spacer(Modifier.height(12.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(if (mode == "warehouse") "Warehouse queue" else "My delivery route",
+                                    style = MaterialTheme.typography.titleLarge)
+                                TextButton(onClick = { loadPickings() }) { Text("Refresh") }
+                            }
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(pickings, key = { it["id"].toString() }) { item ->
+                                    OdooCard {
+                                        Column(Modifier.fillMaxWidth().clickable {
+                                            scope.launch {
+                                                try {
+                                                    val key = store.apiKey().orEmpty()
+                                                    detail = OdooApiFactory.create(baseUrl, key)
+                                                        .getPickingDetail(mapOf("picking_id" to (item["id"] as Number).toLong().toInt()))
+                                                } catch (error: Exception) {
+                                                    status = error.message ?: "Could not load transfer."
+                                                }
+                                            }
+                                        }.padding(12.dp)) {
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text(item["name"]?.toString() ?: "Transfer",
+                                                    style = MaterialTheme.typography.titleMedium)
+                                                RiskPill(item["risk_status"]?.toString() ?: "unscored")
+                                            }
+                                            Text("State: ${item["state"] ?: "unknown"}")
+                                            Text("Recipient: ${item["partner_name"] ?: "Not assigned"}")
+                                        }
+                                    }
+                                }
+                            }
                         }
+                        Spacer(Modifier.height(8.dp))
+                        Text(status, style = MaterialTheme.typography.bodySmall)
                     }
+                }
+                detail?.let { record ->
+                    AlertDialog(
+                        onDismissRequest = { detail = null },
+                        title = { Text(record["name"]?.toString() ?: "Transfer detail") },
+                        text = { Text("Risk: ${record["risk_status"]}\nRecipient: ${record["recipient"]}\nAddress: ${record["address"]}") },
+                        confirmButton = { TextButton(onClick = { detail = null }) { Text("Close") } }
+                    )
                 }
             }
         }

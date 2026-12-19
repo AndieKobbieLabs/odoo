@@ -22,6 +22,7 @@ class TestForwarderDispatchRiskGate(TransactionCase):
             "location_dest_id": cls.outgoing_type.default_location_dest_id.id,
             "partner_id": cls.customer.id,
         })
+        cls.picking.company_id.forwarder_risk_gate_enabled = True
 
     def test_unscored_outgoing_picking_is_blocked(self):
         with self.assertRaises(UserError):

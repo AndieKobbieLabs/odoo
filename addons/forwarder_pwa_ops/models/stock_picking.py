@@ -129,7 +129,8 @@ class StockPicking(models.Model):
         self.ensure_one()
         if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
             raise AccessError(_("Warehouse permission is required."))
-        return self.env["forwarder.mobile.api"].start_recipient_verification(self.id)
+        self.env["forwarder.mobile.api"].start_recipient_verification(self.id)
+        return True
 
     def action_forwarder_authorise_dispatch_override(self):
         self.ensure_one()

@@ -116,10 +116,20 @@ class StockPicking(models.Model):
         for picking in self.filtered(
             lambda p: p.picking_type_code == "outgoing"
             and p.state not in ("done", "cancel")
-            and p.forwarder_risk_status == "unscored"
+            and (
+                p.forwarder_risk_status == "unscored"
+                or p.forwarder_risk_address_fingerprint != p._forwarder_current_address_fingerprint()
+                or p.forwarder_risk_policy_version != (p.company_id.forwarder_risk_policy_version or "v1")
+            )
         ):
             picking.action_forwarder_request_risk_assessment()
         return result
+
+    def action_forwarder_request_whatsapp_verification(self):
+        self.ensure_one()
+        if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
+            raise AccessError(_("Warehouse permission is required."))
+        return self.env["forwarder.mobile.api"].start_recipient_verification(self.id)
 
     def action_forwarder_authorise_dispatch_override(self):
         self.ensure_one()

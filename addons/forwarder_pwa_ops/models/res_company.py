@@ -16,6 +16,10 @@ class ResCompany(models.Model):
     forwarder_brand_secondary = fields.Char(string="Secondary Brand", default="#017E84")
     forwarder_whatsapp_enabled = fields.Boolean(default=False)
     forwarder_whatsapp_flow_name = fields.Char(string="WhatsApp Flow Name")
+    forwarder_require_pod = fields.Boolean(
+        string="Require POD Before Rider Marks Delivered",
+        default=True,
+    )
     forwarder_risk_gate_enabled = fields.Boolean(
         string="Enforce Pre-Dispatch Risk Gate",
         default=False,

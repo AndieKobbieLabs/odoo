@@ -140,6 +140,8 @@ class StockPicking(models.Model):
             and (
                 p.forwarder_risk_status != "green"
                 or p.forwarder_risk_address_fingerprint != p._forwarder_current_address_fingerprint()
+                or p.forwarder_risk_policy_version != (p.company_id.forwarder_risk_policy_version or "v1")
+                or not p.forwarder_risk_assessed_at
             )
             and not (
                 p.forwarder_risk_override_reason

@@ -119,3 +119,16 @@ The upstream Odoo source remains the base. Custom product code should live in de
 - [Odoo developer documentation](https://www.odoo.com/documentation/20.0/developer.html)
 
 Review upstream licensing and notices before redistributing modified Odoo files. This repository's custom documentation does not change the licence of Odoo or third-party components.
+
+
+## Engineering blueprint
+
+- [Research audit](docs/research/ORIGINAL_RESEARCH_AUDIT.md)
+- [Principal architecture](docs/architecture/REFERENCE_ARCHITECTURE.md)
+- [PWA-to-native parity matrix](docs/native/PWA_TO_NATIVE_PARITY_MATRIX.md)
+- [Native Android blueprint](docs/native/ANDROID_IMPLEMENTATION_BLUEPRINT.md)
+- [Risk Firewall specification](docs/domain/RISK_FIREWALL_SPEC.md)
+- [Source bibliography](docs/research/SOURCE_LINKS_AND_BIBLIOGRAPHY.md)
+- [Forwarder addon implementation](addons/forwarder_pwa_ops/README.md)
+
+The addon is an initial server-side scaffold, not a complete production integration. Provider APIs, Android app, offline sync, WhatsApp workflows and carrier adapters remain explicitly unimplemented.

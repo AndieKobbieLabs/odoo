@@ -9,6 +9,7 @@
         "security/forwarder_groups.xml",
         "security/ir.access.csv",
         "views/stock_picking_views.xml",
+        "wizard/risk_override_views.xml",
     ],
     "installable": True,
     "application": False,

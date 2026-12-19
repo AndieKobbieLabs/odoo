@@ -23,6 +23,19 @@ class TestForwarderDispatchRiskGate(TransactionCase):
             "partner_id": cls.customer.id,
         })
         cls.picking.company_id.forwarder_risk_gate_enabled = True
+        cls.env["forwarder.carrier.policy"].create({
+            "name": "Test Carrier Policy",
+            "company_id": cls.picking.company_id.id,
+            "carrier_code": "TEST",
+            "service_code": "TEST",
+            "max_line_length": 35,
+            "encoding": "ascii",
+            "phone_required": True,
+        })
+        cls.picking.write({
+            "forwarder_carrier_code": "TEST",
+            "forwarder_service_code": "TEST",
+        })
 
     def test_unscored_outgoing_picking_is_blocked(self):
         with self.assertRaises(UserError):

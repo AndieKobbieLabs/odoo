@@ -8,7 +8,7 @@ from odoo.exceptions import AccessError, UserError
 from ..services.address_intelligence import assess_address
 
 
-class ForwarderMobileApi(models.AbstractModel):
+class ForwarderMobileApi(models.Model):
     _name = "forwarder.mobile.api"
     _description = "Allowlisted Native Operations API"
 

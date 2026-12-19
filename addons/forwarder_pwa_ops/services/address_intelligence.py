@@ -43,7 +43,7 @@ def assess_address(address, phone, carrier_code=None, service_code=None, policy=
     if po_box and policy and not policy.po_box_allowed:
         status = "red"
         reasons.append("PO_BOX_NOT_ACCEPTED_BY_CARRIER")
-    if not text:
+    if not any(address.get(key) for key in ("street", "street2", "city", "zip")):
         status = "red"
         reasons.append("ADDRESS_MISSING")
     if postcode in DUMMY_POSTCODES:

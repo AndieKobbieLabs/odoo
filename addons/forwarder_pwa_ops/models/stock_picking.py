@@ -134,7 +134,7 @@ class StockPicking(models.Model):
             "context": {"default_picking_id": self.id},
         }
 
-    def button_validate(self):
+    def _forwarder_check_dispatch_gate(self):
         blocked = self.filtered(
             lambda p: p.picking_type_code == "outgoing"
             and (
@@ -154,4 +154,12 @@ class StockPicking(models.Model):
                 "Dispatch blocked by the Address Risk Firewall for: %s. "
                 "A current GREEN assessment or a fully audited authorised override is required."
             ) % ", ".join(blocked.mapped("name")))
+        return True
+
+    def button_validate(self):
+        self._forwarder_check_dispatch_gate()
         return super().button_validate()
+
+    def _action_done(self):
+        self._forwarder_check_dispatch_gate()
+        return super()._action_done()

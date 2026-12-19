@@ -122,10 +122,12 @@ class ForwarderRecipientVerification(models.Model):
         ("draft", "Draft"), ("queued", "Queued for Provider"), ("sent", "Sent"),
         ("confirmed", "Confirmed"), ("expired", "Expired"), ("cancelled", "Cancelled"),
     ], default="draft", required=True, index=True)
-    challenge_ref = fields.Char(required=True, index=True, copy=False)
+    challenge_ref = fields.Char(required=True, index=True, copy=False, groups="base.group_system,forwarder_pwa_ops.group_forwarder_risk_manager")
     recipient_phone = fields.Char(required=True, groups="base.group_system,forwarder_pwa_ops.group_forwarder_risk_manager")
     flow_name = fields.Char(required=True)
     provider_error = fields.Text(readonly=True)
+
+    _challenge_unique = models.Constraint("unique(challenge_ref)", "Verification challenge reference must be unique.")
     provider = fields.Selection([("whatsapp", "WhatsApp")], default="whatsapp", required=True)
     provider_message_id = fields.Char(index=True, copy=False)
     challenge_token_hash = fields.Char(copy=False, groups="base.group_system")

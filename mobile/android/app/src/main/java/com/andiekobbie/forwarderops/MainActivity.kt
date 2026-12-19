@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.andiekobbie.forwarderops.data.OdooApiFactory
 import com.andiekobbie.forwarderops.data.OfflineOutbox
+import com.andiekobbie.forwarderops.data.PodUploadRepository
+import com.andiekobbie.forwarderops.ui.PodCameraScreen
 import com.andiekobbie.forwarderops.data.SecureWorkspaceStore
 import com.andiekobbie.forwarderops.ui.theme.ForwarderTheme
 import com.andiekobbie.forwarderops.ui.theme.OdooCard
@@ -36,6 +39,7 @@ class MainActivity : ComponentActivity() {
                 var brandSecondary by remember { mutableStateOf<String?>(null) }
                 var appName by remember { mutableStateOf("Forwarder Operations") }
                 var detail by remember { mutableStateOf<Map<String, Any?>?>(null) }
+                var cameraPickingId by remember { mutableStateOf<Long?>(null) }
                 val pickings = remember { mutableStateListOf<Map<String, Any?>>() }
                 val scope = rememberCoroutineScope()
 
@@ -138,6 +142,30 @@ class MainActivity : ComponentActivity() {
                         Text(status, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                cameraPickingId?.let { pickingId ->
+                    Dialog(onDismissRequest = { cameraPickingId = null }) {
+                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+                            PodCameraScreen(
+                                onCaptured = { file ->
+                                    scope.launch {
+                                        try {
+                                            val key = store.apiKey().orEmpty()
+                                            PodUploadRepository(OdooApiFactory.create(baseUrl, key))
+                                                .uploadPhoto(pickingId, file)
+                                            status = "POD photo uploaded and attached to the transfer."
+                                        } catch (error: Exception) {
+                                            status = error.message ?: "POD upload failed."
+                                        } finally {
+                                            file.delete()
+                                            cameraPickingId = null
+                                        }
+                                    }
+                                },
+                                onCancel = { cameraPickingId = null }
+                            )
+                        }
+                    }
+                }
                 detail?.let { record ->
                     AlertDialog(
                         onDismissRequest = { detail = null },
@@ -145,6 +173,12 @@ class MainActivity : ComponentActivity() {
                         text = { Text("Risk: ${record["risk_status"]}\nRecipient: ${record["recipient"]}\nAddress: ${record["address"]}") },
                         confirmButton = {
                             Row {
+                                if (mode == "rider") {
+                                    TextButton(onClick = {
+                                        cameraPickingId = (record["id"] as Number).toLong()
+                                        detail = null
+                                    }) { Text("Capture POD") }
+                                }
                                 if (record["risk_status"]?.toString() == "amber") {
                                     TextButton(onClick = {
                                         scope.launch {

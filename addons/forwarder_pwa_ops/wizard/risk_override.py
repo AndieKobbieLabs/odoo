@@ -25,6 +25,8 @@ class ForwarderRiskOverrideWizard(models.TransientModel):
             "forwarder_risk_override_reason": reason,
             "forwarder_risk_override_by": self.env.user.id,
             "forwarder_risk_override_at": fields.Datetime.now(),
+            "forwarder_risk_override_address_fingerprint": picking._forwarder_current_address_fingerprint(),
+            "forwarder_risk_override_policy_version": picking.company_id.forwarder_risk_policy_version or "v1",
         })
         picking.message_post(
             body=_("Dispatch risk override approved by %(user)s. Reason: %(reason)s",

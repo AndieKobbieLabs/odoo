@@ -53,3 +53,12 @@ The signed callback correlates to a queued/sent verification, checks expiry and 
 Odoo sends `POST {company.forwarder_risk_service_url}/v1/assess` from the scheduled queue worker. Payload includes tenant ID, idempotency request ID, policy version, address, phone, carrier/service and the selected carrier policy. Odoo signs the exact JSON body with the tenant secret. The service verifies the signature and signs the exact response body; Odoo verifies timestamp, signature, and request ID before applying the verdict.
 
 The service's tenant secret map is configured through `RISK_FIREWALL_HMAC_SECRETS`. Never put this secret in Android or browser code.
+
+
+## Rider execution commands
+
+- `POST /json/2/forwarder.mobile.api/resolve_transfer_reference`: resolves exact outgoing transfer references only. Package/serial/label barcode semantics are not assumed.
+- `POST /json/2/forwarder.mobile.api/submit_pod_evidence`: accepts JPEG/PNG up to 2 MB, validates base64 and file signature, checks Rider assignment, stores a private attachment, records SHA-256 and optional GPS.
+- `POST /json/2/forwarder.mobile.api/record_delivery_outcome`: records delivered/failed/refused attempt outcomes and optional GPS. It does not validate/close the stock picking; stock completion remains a separate authorised Odoo operation.
+
+Rider assignment uses the dedicated `stock.picking.forwarder_rider_id` field, not Odoo's generic `user_id` responsible field. The API validates the Rider group and company membership. A Rider cannot retrieve another Rider's transfer through Rider mode.

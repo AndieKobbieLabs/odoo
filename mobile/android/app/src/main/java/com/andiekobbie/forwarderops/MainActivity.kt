@@ -29,14 +29,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = SecureWorkspaceStore(this)
         setContent {
+            var brandPrimary by remember { mutableStateOf<String?>(null) }
+            var brandSecondary by remember { mutableStateOf<String?>(null) }
             ForwarderTheme(brandPrimaryHex = brandPrimary, brandSecondaryHex = brandSecondary) {
                 var baseUrl by remember { mutableStateOf(store.baseUrl() ?: BuildConfig.ODOO_BASE_URL) }
                 var apiKey by remember { mutableStateOf("") }
                 var connected by remember { mutableStateOf(false) }
                 var mode by remember { mutableStateOf("warehouse") }
                 var status by remember { mutableStateOf("Connect to your Odoo workspace.") }
-                var brandPrimary by remember { mutableStateOf<String?>(null) }
-                var brandSecondary by remember { mutableStateOf<String?>(null) }
                 var appName by remember { mutableStateOf("Forwarder Operations") }
                 var detail by remember { mutableStateOf<Map<String, Any?>?>(null) }
                 var cameraPickingId by remember { mutableStateOf<Long?>(null) }

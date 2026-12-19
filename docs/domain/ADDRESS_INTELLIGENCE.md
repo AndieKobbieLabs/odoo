@@ -1,54 +1,33 @@
-# Address recovery and door intelligence
+# Address Intelligence
 
-## Address layers
+## Inputs
 
-Do not collapse every address representation into one mutable string. Preserve distinct layers:
+Address intelligence consumes the recipient's submitted street/address lines, locality, postal code, country and available telephone number, plus a company/carrier/service policy. It does not replace national postcode databases, maps or geocoding services.
 
-1. **Raw submitted address:** exactly what the shipper/merchant supplied.
-2. **Normalised postal address:** cleaned and structured fields, with provenance.
-3. **Carrier-safe address:** carrier-specific formatted output, generated from a selected profile.
-4. **Delivery-point / door intelligence:** verified entrance and hand-off details that may not fit a postal label.
-5. **Navigation location:** coordinates and optional route/map provider reference.
+## Current deterministic baseline
 
-A GPS pin is not automatically a verified door. A geocoder result is not recipient confirmation. A carrier-safe label is not necessarily sufficient rider instruction.
+- Missing/invalid phone: RED when the configured carrier policy requires a phone.
+- PO Box: RED when the selected carrier policy prohibits PO Boxes.
+- Missing or known dummy postcodes: AMBER.
+- Landmark-led address text: AMBER.
+- Carrier line overflow: AMBER, with clipped remainder preserved for operator review.
+- Missing carrier policy: AMBER/manual review.
 
-## Proposed delivery-point attributes
+The baseline uses conservative heuristics. It does not validate country-specific postal formats, phone-number allocation, map coordinates, GhanaPostGPS, Nigeria digital postcode formats or whether a recipient is physically at the door.
 
-- tenant/company and related partner/recipient;
-- country, locality and postal/digital postcode where available;
-- latitude/longitude and coordinate reference;
-- entrance/gate/building identifier;
-- floor, unit, wing or access point;
-- landmark description;
-- delivery instructions and safe-contact notes;
-- source (recipient, driver, merchant, operator, provider);
-- confirmation method and timestamp;
-- confidence/verification status;
-- valid-from/last-verified timestamps;
-- correction and supersession history.
+## Carrier-safe formatting
 
-Sensitive access instructions and precise location data require restricted access and retention controls.
+The formatter normalises whitespace and common dash characters, transliterates to ASCII only when the policy requires it, and returns:
+- candidate carrier lines;
+- overflow content not represented in the candidate line;
+- a `requires_review` flag.
 
-## WhatsApp recovery
+It never treats a 35-character default as a universal carrier rule. Configure each carrier and service from its current published specification. Do not print a label when overflow could remove unit, floor, wing or care-of details.
 
-WhatsApp is a recipient interaction channel, not the source of truth. Link each conversation to a shipment and tenant. Store provider message IDs and structured results. Ensure webhook authenticity, opt-in/template compliance and deduplication. Keep message content only as long as justified by operational, contractual and legal requirements.
+## Door-level intelligence
 
-Ask for specific missing details, not an unrestricted full address again when a narrower question will do. Provide a human escalation route.
+WhatsApp/rider/operator confirmation can store coordinates, gate, floor, unit, care-of contact, timestamp and verification source on the recipient partner. Treat this data as personal data: restrict access, define retention, support correction/deletion requests, and never expose it in broad chatter or logs.
 
-## Confidence and verification
+## Next increment
 
-Suggested statuses:
-
-- unverified;
-- recipient-provided;
-- operator-reviewed;
-- driver-confirmed;
-- independently verified;
-- stale;
-- disputed.
-
-The exact taxonomy must be agreed before implementation. Confidence should be tied to evidence and source, not an unexplained AI score. A change to a door detail should create a new version or audit event rather than erase the old value.
-
-## Reuse policy
-
-Reuse a delivery point only when identity and location matching are strong enough. Avoid leaking one recipient's address notes to another recipient at the same building. Scope records by tenant and relationship, and make stale/conflicting data visible.
+Country-specific address validators, phone parsing, geocoding adapters, digital-postcode providers, duplicate-door matching, confidence calibration and delivery-outcome learning. All need explicit source/provider contracts and synthetic test fixtures before production claims.

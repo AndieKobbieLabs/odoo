@@ -10,7 +10,7 @@ Standalone deterministic baseline service for pre-dispatch address triage.
 - Request headers: `X-Forwarder-Timestamp`, `X-Forwarder-Signature: sha256=<hex>`.
 - Response headers: `X-Forwarder-Timestamp`, `X-Forwarder-Signature`.
 
-Set `RISK_FIREWALL_HMAC_SECRET` in the runtime secret store. Use HTTPS and a different secret per environment/tenant. Do not log request bodies or phone/address fields.
+Set `RISK_FIREWALL_HMAC_SECRETS` to a JSON object mapping Odoo company IDs to tenant-specific secrets in the runtime secret store. `RISK_FIREWALL_HMAC_SECRET` is supported only as a single-tenant development fallback. Use HTTPS and rotate secrets. Do not log request bodies or phone/address fields.
 
 ## Run locally
 

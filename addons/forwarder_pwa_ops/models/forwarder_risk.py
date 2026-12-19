@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import time
+import uuid
 from datetime import timedelta
 
 import requests
@@ -229,6 +230,28 @@ class ForwarderCarrierPolicy(models.Model):
         for record in self:
             if not 1 <= record.max_line_length <= 255:
                 raise ValidationError(_("Maximum line length must be between 1 and 255."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records._bump_company_policy_version()
+        return records
+
+    def write(self, vals):
+        companies = self.mapped("company_id")
+        result = super().write(vals)
+        companies |= self.mapped("company_id")
+        companies._bump_forwarder_risk_policy_version()
+        return result
+
+    def unlink(self):
+        companies = self.mapped("company_id")
+        result = super().unlink()
+        companies._bump_forwarder_risk_policy_version()
+        return result
+
+    def _bump_company_policy_version(self):
+        self.mapped("company_id")._bump_forwarder_risk_policy_version()
 
 
 class ForwarderRecipientVerification(models.Model):

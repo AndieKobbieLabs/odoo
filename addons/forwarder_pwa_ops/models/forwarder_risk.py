@@ -69,13 +69,16 @@ class ForwarderRiskAssessment(models.Model):
         confidence = verdict.get("confidence", 0.0)
         if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
             raise ValidationError(_("Confidence must be between 0 and 1."))
+        reason_codes = verdict.get("reason_codes") or []
+        if not isinstance(reason_codes, list) or any(not isinstance(code, str) for code in reason_codes):
+            raise ValidationError(_("Risk reason codes must be a list of strings."))
         lines = verdict.get("carrier_safe_lines") or []
         if not isinstance(lines, list) or any(not isinstance(line, str) for line in lines):
             raise ValidationError(_("Carrier-safe lines must be a list of strings."))
         self.write({
             "status": status,
             "confidence": confidence,
-            "reason_codes": verdict.get("reason_codes") or [],
+            "reason_codes": reason_codes,
             "carrier_safe_lines": lines,
             "digital_postcode": verdict.get("digital_postcode"),
             "provider_reference": verdict.get("provider_reference"),

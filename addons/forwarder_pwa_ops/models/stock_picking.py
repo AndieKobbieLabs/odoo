@@ -118,7 +118,7 @@ class StockPicking(models.Model):
     def action_forwarder_request_risk_assessment(self):
         """Stage a risk assessment request; provider dispatch is deliberately not wired yet."""
         for picking in self:
-            picking.write({
+            picking.sudo().write({
                 "forwarder_risk_status": "queued",
                 "forwarder_risk_reason_codes": False,
                 "forwarder_risk_assessed_at": False,

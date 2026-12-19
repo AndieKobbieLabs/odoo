@@ -37,7 +37,7 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 
 ## Explicitly not production-complete
 
-- Risk scoring is a deterministic baseline, not a trained model, geocoder, postcode resolver or production external Risk Firewall.
+- Risk scoring service is a deterministic baseline, not a trained model, geocoder or postcode resolver. The Odoo-to-service adapter is implemented, but the service still needs deployed HTTPS hosting, tenant secret provisioning, monitoring and operational validation.
 - Carrier policies must be entered and validated against each carrier's current official service documentation. No UPS/DHL/FedEx API is wired.
 - WhatsApp messages are queued only. A Meta WhatsApp Business Cloud API/Flow sender, template approval, provider delivery callbacks, opt-in/consent handling and retry worker remain to be built.
 - Signed callbacks currently share a configured HMAC secret. Per-provider secrets, key rotation, persistent replay-window enforcement, schema validation and rate limiting remain necessary before exposure.
@@ -47,7 +47,7 @@ This addon is an isolated Odoo 20 extension. It does not modify Odoo core and do
 
 ## Configuration required
 
-- Set a long random `forwarder.webhook_hmac_secret` in Odoo system parameters.
+- Configure each company's Risk Firewall HTTPS URL and tenant-specific HMAC secret. Configure the service's `RISK_FIREWALL_HMAC_SECRETS` mapping with the same company ID/secret pair.
 - Set `forwarder.whatsapp.flow_name` only after the Flow exists and has been approved.
 - Configure a carrier policy for each company/carrier/service combination.
 - Set each forwarder's risk policy version when policy changes; old assessments will then be stale.

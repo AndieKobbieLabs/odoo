@@ -152,7 +152,9 @@ class ForwarderMobileApi(models.Model):
         if not self.env.user.has_group("forwarder_pwa_ops.group_forwarder_warehouse"):
             raise AccessError(_("Warehouse permission is required for risk triage."))
         key = idempotency_key or str(uuid.uuid4())
-        picking.action_forwarder_request_risk_assessment(key)
+        if not isinstance(key, str) or not key.strip() or len(key) > 128:
+            raise UserError(_("Invalid assessment idempotency key."))
+        picking.action_forwarder_request_risk_assessment(key.strip())
         return {"queued": True, "idempotency_key": key}
 
     @api.model
@@ -195,8 +197,17 @@ class ForwarderMobileApi(models.Model):
         flow_name = company.forwarder_whatsapp_flow_name
         if not flow_name:
             raise UserError(_("The WhatsApp Flow name has not been configured."))
+        Verification = self.env["forwarder.recipient.verification"].sudo()
+        existing = Verification.search([
+            ("company_id", "=", company.id),
+            ("picking_id", "=", picking.id),
+            ("status", "in", ["queued", "sent"]),
+            ("expires_at", ">", fields.Datetime.now()),
+        ], limit=1)
+        if existing:
+            return {"verification_id": existing.id, "state": existing.status, "provider_sent": existing.status == "sent"}
         challenge_ref = secrets.token_urlsafe(32)
-        verification = self.env["forwarder.recipient.verification"].sudo().create({
+        verification = Verification.create({
             "company_id": company.id,
             "picking_id": picking.id,
             "status": "queued",

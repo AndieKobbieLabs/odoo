@@ -62,6 +62,9 @@ class ForwarderMobileApi(models.Model):
     @api.model
     def get_picking_detail(self, picking_id):
         picking = self._get_authorised_picking(picking_id)
+        user = self.env.user
+        if user.has_group("forwarder_pwa_ops.group_forwarder_rider") and not user.has_group("forwarder_pwa_ops.group_forwarder_warehouse") and picking.user_id != user:
+            raise AccessError(_("This transfer is not assigned to your rider account."))
         return {
             "id": picking.id, "name": picking.name, "state": picking.state,
             "risk_status": picking.forwarder_risk_status,

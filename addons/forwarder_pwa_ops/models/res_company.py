@@ -24,3 +24,10 @@ class ResCompany(models.Model):
         string="Risk Firewall HMAC Secret", groups="base.group_system",
         help="Tenant-specific secret shared with the risk service. Store and rotate securely.",
     )
+
+    def _bump_forwarder_risk_policy_version(self):
+        for company in self:
+            current = company.forwarder_risk_policy_version or "v1"
+            company.sudo().write({
+                "forwarder_risk_policy_version": "%s-%s" % (current, uuid.uuid4().hex[:8]),
+            })

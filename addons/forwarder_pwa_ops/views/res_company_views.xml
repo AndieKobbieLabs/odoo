@@ -19,6 +19,7 @@
                     </group>
                     <group string="Risk and recipient recovery">
                         <field name="forwarder_risk_policy_version"/>
+                        <field name="forwarder_risk_gate_enabled"/>
                         <field name="forwarder_whatsapp_enabled"/>
                     </group>
                 </page>

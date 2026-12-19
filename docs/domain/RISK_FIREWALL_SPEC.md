@@ -28,3 +28,10 @@ Capture first-time success, wrong door, inaccessible entrance, carrier correctio
 
 ## Not implemented
 No external risk endpoint, HMAC header, webhook URL, carrier API or WhatsApp provider contract is assumed or implemented here.
+
+
+## Implemented service and adapter
+
+The repository now includes `services/risk-firewall`, a standalone FastAPI service with a deterministic baseline engine, tenant-specific HMAC request/response signatures, health endpoint, Dockerfile and unit tests. Odoo's scheduled assessment worker posts queued assessments to each company's configured HTTPS endpoint, verifies response timestamp/signature/request correlation, and retries failures with bounded exponential backoff.
+
+This is not an ML model or an external geocoding/postcode source. No live deployment, tenant secret provisioning or production monitoring has been completed. Carrier rules must be populated per service before the risk gate is enabled.

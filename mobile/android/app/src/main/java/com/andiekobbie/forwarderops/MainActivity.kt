@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
                                             ))
                                             if (resolved["matched"] == true) {
                                                 detail = api.getPickingDetail(mapOf(
-                                                    "picking_id" to resolved["picking_id"],
+                                                    "picking_id" to (resolved["picking_id"] as Number).toInt(),
                                                     "company_id" to activeCompanyId
                                                 ))
                                             } else {

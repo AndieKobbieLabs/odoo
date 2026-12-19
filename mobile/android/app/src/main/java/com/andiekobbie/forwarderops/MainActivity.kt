@@ -87,6 +87,11 @@ class MainActivity : ComponentActivity() {
                                             store.save(baseUrl, key)
                                             val context = OdooApiFactory.create(baseUrl, key).getContext(emptyMap())
                                             activeCompanyId = (context["active_company_id"] as? Number)?.toInt()
+                                            val capabilities = context["capabilities"] as? Map<*, *>
+                                            canWarehouse = capabilities?.get("warehouse") == true
+                                            canRider = capabilities?.get("rider") == true
+                                            mode = if (canWarehouse) "warehouse" else "rider"
+                                            if (!canWarehouse && !canRider) error("This account has no Forwarder Operations role.")
                                             val branding = context["branding"] as? Map<*, *>
                                             brandPrimary = branding?.get("primary")?.toString()
                                             brandSecondary = branding?.get("secondary")?.toString()
@@ -104,11 +109,16 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Connect workspace") }
                         } else {
-                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                                SegmentedButton(mode == "warehouse", { mode = "warehouse"; loadPickings() },
-                                    SegmentedButtonDefaults.itemShape(0, 2)) { Text("Warehouse") }
-                                SegmentedButton(mode == "rider", { mode = "rider"; loadPickings() },
-                                    SegmentedButtonDefaults.itemShape(1, 2)) { Text("Rider") }
+                            if (canWarehouse && canRider) {
+                                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                    SegmentedButton(mode == "warehouse", { mode = "warehouse"; loadPickings() },
+                                        SegmentedButtonDefaults.itemShape(0, 2)) { Text("Warehouse") }
+                                    SegmentedButton(mode == "rider", { mode = "rider"; loadPickings() },
+                                        SegmentedButtonDefaults.itemShape(1, 2)) { Text("Rider") }
+                                }
+                            } else {
+                                Text(if (canWarehouse) "Warehouse mode" else "Rider mode",
+                                    style = MaterialTheme.typography.titleMedium)
                             }
                             Spacer(Modifier.height(12.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -22,7 +22,12 @@
                     <button name="action_forwarder_request_risk_assessment"
                             type="object" string="Queue Address Assessment"
                             class="oe_highlight"
+                            groups="forwarder_pwa_ops.group_forwarder_warehouse"
                             invisible="picking_type_code != 'outgoing'"/>
+                    <button name="action_forwarder_request_whatsapp_verification"
+                            type="object" string="Request WhatsApp Door Confirmation"
+                            groups="forwarder_pwa_ops.group_forwarder_warehouse"
+                            invisible="picking_type_code != 'outgoing' or forwarder_risk_status != 'amber'"/>
                 </group>
             </xpath>
         </field>

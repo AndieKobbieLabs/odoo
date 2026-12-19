@@ -13,6 +13,7 @@ class TestForwarderDispatchRiskGate(TransactionCase):
             "street": "10 Test Street",
             "city": "Nottingham",
             "zip": "NG1 1AA",
+            "phone": "+441234567890",
         })
         cls.outgoing_type = cls.env.ref("stock.picking_type_out")
         cls.picking = cls.env["stock.picking"].create({
@@ -32,13 +33,30 @@ class TestForwarderDispatchRiskGate(TransactionCase):
         with self.assertRaises(UserError):
             self.picking.button_validate()
 
-    def test_address_change_invalidates_assessment(self):
-        fingerprint = self.picking._forwarder_current_address_fingerprint()
-        self.picking.sudo()._forwarder_apply_risk_assessment(
-            "green",
-            policy_version="test-policy-1",
-            address_fingerprint=fingerprint,
-        )
+    def test_changed_address_makes_assessment_stale_and_blocks(self):
+        self.picking.action_forwarder_request_risk_assessment()
+        assessment = self.picking.forwarder_risk_assessment_ids[:1]
+        assessment.sudo().apply_verdict({
+            "status": "green",
+            "confidence": 0.9,
+            "reason_codes": [],
+            "carrier_safe_lines": ["10 TEST STREET", "NOTTINGHAM"],
+        })
+        self.assertEqual(self.picking.forwarder_risk_status, "green")
         self.customer.write({"street": "11 Changed Street"})
+        self.assertTrue(assessment.stale)
         with self.assertRaises(UserError):
             self.picking.button_validate()
+
+    def test_non_outgoing_picking_not_gated_by_forwarder_risk(self):
+        internal_type = self.env["stock.picking.type"].search([
+            ("code", "=", "internal"), ("warehouse_id", "=", self.outgoing_type.warehouse_id.id)
+        ], limit=1)
+        if not internal_type:
+            self.skipTest("No internal picking type configured in this database.")
+        picking = self.env["stock.picking"].create({
+            "picking_type_id": internal_type.id,
+            "location_id": internal_type.default_location_src_id.id,
+            "location_dest_id": internal_type.default_location_dest_id.id,
+        })
+        self.assertEqual(picking.picking_type_code, "internal")

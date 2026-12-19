@@ -21,3 +21,22 @@ All documents in this folder are design specifications unless explicitly marked 
 ## Document ownership
 
 Keep these documents updated in the same pull request as changes to the relevant implementation. If code and documentation disagree, raise the discrepancy and resolve it; do not silently treat an aspirational document as implemented behaviour.
+
+
+## Expanded engineering blueprint
+
+- [Original research audit](research/ORIGINAL_RESEARCH_AUDIT.md) — findings, source paths and unverified claims.
+- [Source links and bibliography](research/SOURCE_LINKS_AND_BIBLIOGRAPHY.md) — upstream Odoo, OCA, Android and provider references.
+- [Reference architecture](architecture/REFERENCE_ARCHITECTURE.md) — trust boundaries, ownership, invariants and deployment modes.
+- [Decision records](architecture/DECISION_RECORDS.md) — principal architectural choices.
+- [PWA-to-native parity matrix](native/PWA_TO_NATIVE_PARITY_MATRIX.md) — Warehouse/Rider counterpart for each capability.
+- [Android implementation blueprint](native/ANDROID_IMPLEMENTATION_BLUEPRINT.md) — package boundaries, offline architecture and security.
+- [Risk Firewall specification](domain/RISK_FIREWALL_SPEC.md) — pre-dispatch assessment and address intelligence.
+- [Operational workflows](workflows/OPERATIONAL_WORKFLOWS.md) — Warehouse and Rider journeys.
+- [Integration contract design](api/INTEGRATION_CONTRACTS.md) — proposed command catalogue, not existing routes.
+- [Quality and parity plan](quality/DELIVERY_AND_PARITY_TEST_PLAN.md) — workflow, device and security release gates.
+- [Deployment and operations](operations/DEPLOYMENT_AND_OPERATIONS.md) — hosting, tenant routing and CI/CD.
+
+## Implementation status
+
+The initial addons/forwarder_pwa_ops scaffold implements a fail-closed pre-dispatch risk gate and a queue/staging action. External Risk Firewall, carrier, WhatsApp and native Android integrations are not implemented. See [addon README](../addons/forwarder_pwa_ops/README.md) for exact boundaries.

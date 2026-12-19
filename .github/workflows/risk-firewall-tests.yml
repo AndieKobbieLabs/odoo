@@ -1,0 +1,26 @@
+name: Risk Firewall service tests
+
+on:
+  pull_request:
+    paths:
+      - "services/risk-firewall/**"
+      - ".github/workflows/risk-firewall-tests.yml"
+
+jobs:
+  risk-firewall:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/risk-firewall/requirements.txt
+      - name: Install service dependencies
+        working-directory: services/risk-firewall
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run unit tests
+        working-directory: services/risk-firewall
+        run: pytest -q
